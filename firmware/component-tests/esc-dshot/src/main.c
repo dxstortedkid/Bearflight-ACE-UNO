@@ -100,13 +100,6 @@ static void test_motor(unsigned motor, unsigned level)
         text("Blocked: select motor and check clock\r\n");
         return;
     }
-#if ESC_OUTPUT
-    if (!dshot_init())
-    {
-        text("GPIO fault\r\n");
-        return;
-    }
-#endif
     text("Preparing STOP frames\r\n");
     enum
     {
@@ -186,8 +179,30 @@ int main(void)
         return 1;
     }
     unsigned motor = 0, level = IDLE_US;
+#if ESC_OUTPUT
+    const uint16_t stop[MOTOR_COUNT] = {0};
+    if (!dshot_init())
+    {
+        text("GPIO fault\r\n");
+        return 1;
+    }
+    uint32_t last = cycles(), idle_frames = 0;
+#endif
     for (;;)
     {
+#if ESC_OUTPUT
+        /* Keep ESCs at zero throttle even when powered after the board. */
+        uint32_t now = cycles();
+        if (now - last >= PERIOD)
+        {
+            last = now - last >= 2U * PERIOD ? now : last + PERIOD;
+            if (clock_ok())
+            {
+                send_frame(stop);
+                ++idle_frames;
+            }
+        }
+#endif
         char c = key();
         if (!c)
         {
@@ -222,5 +237,18 @@ int main(void)
             text("1-4 select | +/- level | i status | a prepare | g pulse | Space stop\r\n");
         }
         show(motor, level);
+#if ESC_OUTPUT
+        if (c == 'i')
+        {
+            char msg[] = "Idle STOP frames: 0000000000\r\n";
+            uint32_t n = idle_frames;
+            for (int i = sizeof(msg) - 4; i >= (int)sizeof(msg) - 13; --i)
+            {
+                msg[i] += n % 10;
+                n /= 10;
+            }
+            text(msg);
+        }
+#endif
     }
 }

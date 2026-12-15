@@ -22,6 +22,8 @@ pio device monitor --port /dev/ttyUSB0 --baud 115200
 
 Wait three seconds after opening the port. Press `i` to verify the build mode and clock. Commands are single keystrokes.
 
+On startup `bench` sends STOP on all four channels while the clock check passes. `i` reports the number of idle STOP frames submitted by the firmware, not acknowledgements from the ESC. The displayed level is a preset; with `None` selected all four frames are zero. Blocking serial reports can briefly interrupt the idle stream.
+
 | Key | Action |
 | --- | --- |
 | `?`, `i` | Help or selection and planned 16-bit frames (hex) |
