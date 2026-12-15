@@ -2,7 +2,31 @@
 
 `elbear-ace-uno-bsp` is the board support package for the **Elbear ACE UNO rev. 1.1.0 (8 MB)**. It lives in the Bearflight repository and has its own [release history](CHANGELOG.md).
 
-**Status:** 0.1.0 in development. Include [`elbear.h`](include/elbear.h) for the BSP version and [board constants](include/elbear_board.h). These definitions do not initialize hardware.
+**Scope:** a header-only overlay for the official MIK32 SDK. It describes the board without changing the SDK, startup code, clock configuration or interrupt handlers.
+
+## Use in a PlatformIO project
+
+1. Install the [vendor packages](#development-baseline).
+2. Copy [`boards/elbear-ace-uno-8mb.json`](boards/elbear-ace-uno-8mb.json) into your project's `boards/` directory and all three headers from this library's `include/` into your project's `include/` directory.
+3. Use this environment in `platformio.ini`:
+
+```ini
+[env:elbear]
+platform = mik32 @ 0.6.0
+board = elbear-ace-uno-8mb
+framework = framework-mik32v2-sdk
+platform_packages = framework-mik32v2-sdk @ 0.3.0
+build_flags = -std=c11
+```
+
+Run `pio run` from the project root. The profile targets external SPIFI flash. USB upload is a separate step; see [Blink](examples/blink/#upload-over-usb). Installing only the library headers does not register a PlatformIO board.
+
+| Header | Purpose |
+| --- | --- |
+| [`elbear.h`](include/elbear.h) | BSP version and board constants, no HAL dependency |
+| [`elbear_pins.h`](include/elbear_pins.h) | Optional GPIO aliases for the vendor HAL: `*_PORT` is a port pointer and `*_PIN` is a bit mask |
+
+See [extension rules](docs/architecture.md) before adding a device or another board.
 
 ## Board reference
 

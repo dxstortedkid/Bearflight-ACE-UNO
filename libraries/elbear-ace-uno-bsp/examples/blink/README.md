@@ -1,6 +1,6 @@
 # Blink
 
-Standalone LED check for the Elbear ACE UNO rev. 1.1.0 (8 MB). It uses the vendor HAL directly and needs no other Bearflight files.
+Standalone LED check for the Elbear ACE UNO rev. 1.1.0 (8 MB). The local board manifest and `include/elbear_pins.h` map the hardware. The vendor HAL controls the LED.
 
 ## Build
 

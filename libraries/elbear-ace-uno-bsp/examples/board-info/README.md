@@ -1,6 +1,6 @@
 # Board Info
 
-Prints the Elbear ACE UNO hardware profile and selected system clock over USART0 about every two seconds. The local `include/` directory contains a snapshot of the BSP headers so the project builds independently.
+Prints the Elbear ACE UNO hardware profile and selected system clock over USART0 about every two seconds. The local `boards/` and `include/` directories contain the board manifest and profile headers so the project builds independently.
 
 ## Run
 
