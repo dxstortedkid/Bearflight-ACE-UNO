@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added UART Echo with a host-side byte comparison test.
+
 - Verified the standalone Blink and Board Info examples on Elbear ACE UNO rev. 1.1.0.
 
 - Added the PlatformIO library manifest and public version header.

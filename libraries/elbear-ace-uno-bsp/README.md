@@ -10,6 +10,7 @@
 - [Pinout](docs/pinout.md) — header labels, MCU ports and shared signals.
 - [Blink](examples/blink/) — standalone board check using the vendor HAL.
 - [Board Info](examples/board-info/) — read the board profile and system clock over USB serial.
+- [UART Echo](examples/uart-echo/) — verify two-way serial communication with a byte-for-byte check.
 
 ## Development baseline
 
