@@ -140,6 +140,37 @@ static void vector(char *label, int16_t *v, int16_t *offset)
     text("\r\n");
 }
 
+static void decimal(int32_t value, int32_t scale)
+{
+    if (value < 0)
+    {
+        text("-");
+        value = -value;
+    }
+    number(value / scale);
+    text(".");
+    while (scale > 1)
+    {
+        scale /= 10;
+        number(value / scale % 10);
+    }
+}
+
+static void physical_vector(char *label, int16_t *v, const int16_t *bias)
+{
+    text(label);
+    for (int i = 0; i < 3; ++i)
+    {
+        /* +/-8 g: 4096 counts/g. +/-2000 deg/s: 16.4 counts/(deg/s). */
+        int32_t numerator = bias ? (v[i] - bias[i]) * 10000 : v[i] * 1000;
+        int32_t divisor = bias ? 164 : 4096;
+        int32_t half = numerator < 0 ? -divisor / 2 : divisor / 2;
+        text(" ");
+        decimal((numerator + half) / divisor, 1000);
+    }
+    text("\r\n");
+}
+
 static void sample(gy91_t *m)
 {
     sample_t s;
@@ -148,6 +179,8 @@ static void sample(gy91_t *m)
         vector("ACC raw:", s.accel, 0);
         vector("GYR raw:", s.gyro, 0);
         vector("GYR corrected:", s.gyro, m->bias);
+        physical_vector("ACC (g):", s.accel, 0);
+        physical_vector("GYR (deg/s):", s.gyro, m->bias);
     }
     else
     {
@@ -161,6 +194,19 @@ static void sample(gy91_t *m)
         text(" T=");
         number(temperature);
         text("\r\n");
+        int32_t pa, centi_c;
+        if (gy91_compensate(m, pressure, temperature, &pa, &centi_c))
+        {
+            text("BARO: ");
+            decimal(centi_c, 100);
+            text(" °C | ");
+            number(pa);
+            text(" Pa\r\n");
+        }
+        else
+        {
+            text("BARO compensation unavailable; retry probe (p)\r\n");
+        }
     }
     else
     {

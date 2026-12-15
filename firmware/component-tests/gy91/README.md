@@ -43,16 +43,25 @@ Wait three seconds after opening the port. The console is silent until you press
 ```text
 MPU WHO_AM_I=0x70 OK
 BARO ID=0x58 OK
-Gyro bias: 9 -20 -1
-ACC raw: -163 336 4341
-GYR raw: 11 -23 2
-GYR corrected: 2 -3 3
-BARO raw P=363136 T=531184
+Gyro bias: 9 -19 -1
+ACC raw: -172 340 4378
+GYR raw: 13 -18 3
+GYR corrected: 4 1 4
+ACC (g): -0.042 0.083 1.069
+GYR (deg/s): 0.244 0.061 0.244
+BARO raw P=363360 T=532096
+BARO: 27.07 °C | 101429 Pa
 ```
 
 The IDs match an MPU-6500 and BMP280. `OK` indicates a recognized ID and completed setup transfers, not a sensor accuracy check. If a chip is unavailable, check its select line and shared SPI wiring, then press `p`.
 
-All readings are raw counts in sensor axis order. Pressure and temperature are uncompensated ADC values, not Pa or °C. Magnetometer readings and accelerometer calibration are outside this version.
+Both `r` and `s` show raw counts and converted readings from the same samples.
+
+- `ACC (g)` includes gravity. The ±8 g range uses 4096 counts/g. The axes are in sensor X, Y, Z order.
+- `GYR (deg/s)` uses bias-corrected counts at 16.4 counts per degree per second (±2000 °/s).
+- `BARO` uses the barometer's factory coefficients to compensate both readings. Temperature is the sensor die temperature, not necessarily ambient air temperature. Pressure is absolute, not sea-level corrected.
+
+The tester does not calibrate the accelerometer or read a magnetometer.
 
 ## Gyro zero check
 
