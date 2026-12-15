@@ -26,7 +26,7 @@ Follow the [environment setup guide](docs/development/environment.md) to build [
 
 ## Releases
 
-The repository is being prepared for the first source import. No stable build has been published yet.
+The [v4.6 source snapshot](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/v4.6/firmware/main) preserves the firmware flown by [@dxstortedkid](https://github.com/dxstortedkid) before refactoring.
 
 For a stable version, use [GitHub Releases](https://github.com/dxstortedkid/Bearflight-ACE-UNO/releases). Each release will link to the exact source and documentation for that version. The `main` branch tracks ongoing work.
 

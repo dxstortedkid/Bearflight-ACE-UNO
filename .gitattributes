@@ -2,3 +2,5 @@
 *.jpg binary
 *.png binary
 *.pdf binary
+# Preserve the original v4.6 configuration byte for byte.
+firmware/main/platformio.ini -text !eol
