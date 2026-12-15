@@ -15,7 +15,7 @@ If `pio` is missing from the shell's `PATH`, use the IDE terminal or the full pa
 
 ## 2. Install the MIK32 vendor bundle
 
-Obtain `mik32-platformio-0.6.0` from the [MIK32 manufacturer](https://docs.mikron.ru/wiki/). The SDK is an external dependency. Use the complete bundle, including `packages/`, rather than the platform repository alone.
+Download the complete PlatformIO bundle from [Mikron's MIK32 download page](https://docs.mikron.ru/wiki/dev-tools/soft/pio/download-libraries.html). The verified Linux setup uses `mik32-platformio-0.6.0`. Extract both `platforms/` and `packages/`; the platform repository alone does not include the SDK.
 
 Copy the following directories from the extracted bundle into the **PlatformIO Core Directory** reported above, keeping the relative paths. Reuse matching installations. If other projects need different versions, use a separate Core directory instead of replacing their packages.
 
