@@ -26,4 +26,6 @@ elbear_uploader .pio/build/elbear/firmware.hex --com=/dev/ttyUSB0
 
 After loading the image, observe the user LED on P2.7. Expect alternating on and off states about every 500 ms. Press reset and check that blinking resumes. This visual check does not measure clock accuracy.
 
+**Verified on hardware:** The user LED blinked after USB upload on an Elbear ACE UNO rev. 1.1.0 (8 MB) with the example from commit `cf44776`.
+
 License: GPL-3.0-only · Author: dxstortedkid
