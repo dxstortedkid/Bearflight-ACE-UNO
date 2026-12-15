@@ -1,5 +1,10 @@
 # Future plans
 
+## Component diagnostics
+
+- [ ] Add optional CSV output to the existing module testers.
+- [ ] Build a Bearflight desktop viewer for live diagnostic data.
+
 ## GitHub Actions — deferred
 
 Revisit automation once the project layout and local build steps are stable.

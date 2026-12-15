@@ -1,0 +1,27 @@
+{
+  "name": "Elbear ACE UNO rev. 1.1.0 (8 MiB SPIFI)",
+  "vendor": "Elbear",
+  "url": "https://elron.tech/",
+  "platform": "mik32",
+  "build": {
+    "f_cpu": "32000000L",
+    "mabi": "ilp32",
+    "march": "rv32imc_zicsr_zifencei",
+    "mcmodel": "medlow",
+    "mcu": "mik32v2",
+    "variant": "mik32v2",
+    "ldscript": "spifi.ld"
+  },
+  "frameworks": ["framework-mik32v2-sdk"],
+  "debug": {
+    "onboard_tools": [],
+    "svd_path": "mik32v2.svd",
+    "speed": "3200"
+  },
+  "upload": {
+    "maximum_ram_size": 16384,
+    "maximum_size": 8388608,
+    "protocol": "custom",
+    "protocols": ["custom", "eljtag", "mikron-link"]
+  }
+}

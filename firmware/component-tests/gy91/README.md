@@ -1,0 +1,63 @@
+# GY-91 bench tester
+
+One standalone PlatformIO project for the GY-91 sensor board. It reads the MPU and barometer independently over SPI and prints text over USB serial. No other Bearflight project files are required.
+
+## Connections
+
+Connect with power off. Use 3.3 V logic and a common ground.
+
+| GY-91 signal | Elbear ACE UNO rev. 1.1.0 |
+| --- | --- |
+| 3.3 V supply / GND | 3V3 / GND |
+| SCLK | D13 |
+| MOSI / SDI | D11 |
+| MISO / SDO | D12 |
+| MPU CS | D4 |
+| Barometer CS | D8 |
+
+The project uses SPI1 in mode 3 at a nominal 1 MHz. Chip selects and the console baud rate are in [`include/config.h`](include/config.h).
+
+## Build and run
+
+Use PlatformIO Core with MIK32 platform 0.6.0 and `framework-mik32v2-sdk` 0.3.0. With the Elbear USB bootloader and separate `elbear_uploader` installed, run from this directory. Substitute your serial port.
+
+```sh
+pio run
+elbear_uploader .pio/build/elbear/firmware.hex --com=/dev/ttyUSB0
+pio device monitor --port /dev/ttyUSB0 --baud 115200
+```
+
+Wait three seconds after opening the port. The console is silent until you press a key. Start with `i`, then `r`. No Enter key is required.
+
+| Key | Action |
+| --- | --- |
+| `?` | Show help |
+| `i` | Print IDs from the last probe |
+| `p` | Probe both chips again and clear the stored offsets |
+| `r` | Print one reading |
+| `s` | Toggle continuous readings, roughly four per second |
+| `c` | Estimate gyro zero offsets while the board is stationary |
+
+## Observed on hardware
+
+```text
+MPU WHO_AM_I=0x70 OK
+BARO ID=0x58 OK
+Gyro bias: 9 -20 -1
+ACC raw: -163 336 4341
+GYR raw: 11 -23 2
+GYR corrected: 2 -3 3
+BARO raw P=363136 T=531184
+```
+
+The IDs match an MPU-6500 and BMP280. `OK` indicates a recognized ID and completed setup transfers, not a sensor accuracy check. If a chip is unavailable, check its select line and shared SPI wiring, then press `p`.
+
+All readings are raw counts in sensor axis order. Pressure and temperature are uncompensated ADC values, not Pa or °C. Magnetometer readings and accelerometer calibration are outside this version.
+
+## Gyro zero check
+
+Leave the module still, press `c` and wait for `Gyro bias`. The tester averages 256 samples over about one second. It rejects invalid frames, excessive variation or large rates, keeping any previous offsets on failure. Slow steady motion can still bias the result. `GYR corrected` subtracts the offsets without changing `GYR raw`. Offsets are held in RAM only and cleared by `p` or reset.
+
+The sensor code in `src/gy91.c` uses injected register transfers and delays. Board-specific GPIO, SPI and serial access live in `src/main.c`.
+
+License: GPL-3.0-only · Author: dxstortedkid
