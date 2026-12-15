@@ -1,0 +1,21 @@
+# PlatformIO and local development files
+.pio/
+.pioenvs/
+.piolibdeps/
+.vscode/
+.idea/
+compile_commands.json
+.cache/
+
+# Local tool environments
+.venv/
+__pycache__/
+.env
+
+# Build products
+build/
+*.elf
+*.map
+*.o
+*.hex
+*.bin
