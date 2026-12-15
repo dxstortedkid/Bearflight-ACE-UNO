@@ -1,4 +1,14 @@
-# Bearflight ACE UNO
+<p align="center">
+  <img src="docs/assets/BearFlightAceUnoLogo.jpg" width="500" alt="Bearflight ACE UNO">
+</p>
+
+<h1 align="center">Bearflight ACE UNO</h1>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/MCU-MIK32_Amur-orange" alt="MCU: MIK32 Amur">
+  <img src="https://img.shields.io/badge/Architecture-RISC--V-blue" alt="Architecture: RISC-V">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-green" alt="License: GPLv3"></a>
+</p>
 
 UAV firmware for the **Elbear ACE UNO v1.1.0 (8 MB)** development board, powered by the **MIK32 Amur (К1948ВК018)** 32-bit RISC-V microcontroller.
 
@@ -16,5 +26,9 @@ UAV firmware for the **Elbear ACE UNO v1.1.0 (8 MB)** development board, powered
 The repository is being prepared for the first source import. No stable build has been published yet.
 
 For a stable version, use [GitHub Releases](https://github.com/dxstortedkid/Bearflight-ACE-UNO/releases). Each release will link to the exact source and documentation for that version. The `main` branch tracks ongoing work.
+
+## License
+
+Bearflight ACE UNO is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`).
 
 Maintained by [@dxstortedkid](https://github.com/dxstortedkid).
