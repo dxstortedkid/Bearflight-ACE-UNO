@@ -23,9 +23,15 @@ BSP: 0.1.0
 SRAM: 16 KiB
 EEPROM: 8 KiB
 Flash: 8 MiB
-System clock (HAL): 32000000 Hz
+Clock source: OSC32M (nominal 32000000 Hz)
+OSC32M: detected
+HSI32M: detected
+OSC32K: detected
+LSI32K: detected
+Auto fallback: enabled
+Dividers: AHB=1 APB_M=1 APB_P=1
 ```
 
-The board identity, memory sizes and BSP version come from the compiled headers. `HAL_PCC_GetSysClockFreq()` reports the nominal frequency of the selected clock source at runtime. It does not measure oscillator accuracy. This example tests serial transmission only.
+The board identity, memory sizes and BSP version come from the compiled headers. Each report calls `elbear_clock_read()` without changing the clock configuration. The selected source and detected signals are separate: OSC32M and HSI32M can both be present. The displayed frequency is nominal, not a measurement of oscillator accuracy.
 
 License: GPL-3.0-only · Author: dxstortedkid

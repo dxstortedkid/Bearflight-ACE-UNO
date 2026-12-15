@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added read-only clock diagnostics in `elbear_clock.h` and verified the expanded Board Info report on hardware.
+
 - Added the project-local `elbear-ace-uno-8mb` PlatformIO profile and optional GPIO aliases.
 - Documented device integration, shared resources and standalone example conventions.
 - Added UART Echo with a host-side byte comparison test.

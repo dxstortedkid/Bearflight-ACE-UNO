@@ -16,5 +16,5 @@
   },
   "platforms": ["mik32"],
   "frameworks": ["framework-mik32v2-sdk"],
-  "headers": ["elbear.h"]
+  "headers": ["elbear.h", "elbear_clock.h", "elbear_pins.h"]
 }

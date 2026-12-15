@@ -7,7 +7,7 @@
 ## Use in a PlatformIO project
 
 1. Install the [vendor packages](#development-baseline).
-2. Copy [`boards/elbear-ace-uno-8mb.json`](boards/elbear-ace-uno-8mb.json) into your project's `boards/` directory and all three headers from this library's `include/` into your project's `include/` directory.
+2. Copy [`boards/elbear-ace-uno-8mb.json`](boards/elbear-ace-uno-8mb.json) into your project's `boards/` directory and the headers from this library's `include/` into your project's `include/` directory.
 3. Use this environment in `platformio.ini`:
 
 ```ini
@@ -24,9 +24,24 @@ Run `pio run` from the project root. The profile targets external SPIFI flash. U
 | Header | Purpose |
 | --- | --- |
 | [`elbear.h`](include/elbear.h) | BSP version and board constants, no HAL dependency |
+| [`elbear_clock.h`](include/elbear_clock.h) | Read-only clock source, detection flags, fallback policy and bus divisors |
 | [`elbear_pins.h`](include/elbear_pins.h) | Optional GPIO aliases for the vendor HAL: `*_PORT` is a port pointer and `*_PIN` is a bit mask |
 
 See [extension rules](docs/architecture.md) before adding a device or another board.
+
+## Clock diagnostics
+
+```c
+#include "elbear_clock.h"
+
+bool external_clock_selected(void)
+{
+    const elbear_clock_info_t clock = elbear_clock_read();
+    return clock.source == ELBEAR_CLOCK_OSC32M && clock.osc32m;
+}
+```
+
+`source` reports the multiplexer selection. A detection flag alone only indicates that a signal is present. `nominal_hz` is the selected source's SDK frequency before division, not a measured frequency. Divisors start at 1. `automatic_fallback` indicates permission to switch sources, not whether a switch occurred. Read again after clock changes; registers are sampled sequentially.
 
 ## Board reference
 
