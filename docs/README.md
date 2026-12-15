@@ -13,6 +13,8 @@ See the BSP [hardware profile](../libraries/elbear-ace-uno-bsp/docs/hardware.md)
 
 ## Where to find a guide
 
+Browse the [original Russian reference notes](reference/) for the board, MIK32 SDK and competition firmware.
+
 Shared board references and project history belong here. Each firmware project keeps its own guide alongside its source: [main application](../firmware/main/) or [component tests](../firmware/component-tests/). Use the [guide template](firmware-template.md) for new projects.
 
 See [Future plans](future-plans.md) for deferred work.
