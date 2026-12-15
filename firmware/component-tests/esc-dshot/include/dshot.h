@@ -1,0 +1,20 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#pragma once
+#include <stdbool.h>
+#include <stdint.h>
+
+enum
+{
+    MOTOR_COUNT = 4,
+    IDLE_US = 1065,
+    LIMIT_US = 1100,
+    STEP_US = 5
+};
+
+/** Build a single-motor frame set. Invalid selections and out-of-range levels stop all outputs. */
+void dshot_frames(uint16_t frames[MOTOR_COUNT], unsigned motor, unsigned level_us);
+
+#if ESC_OUTPUT
+bool dshot_init(void);
+void dshot_send(const uint16_t frames[MOTOR_COUNT]);
+#endif

@@ -2,6 +2,7 @@
 
 | Module | Standalone tester | Status |
 | --- | --- | --- |
+| [ESC / DShot300](esc-dshot/) | Single-channel frame preview and timed bench pulse | Preview verified on board; physical output unverified |
 | [GY-91](gy91/) | SPI identification, raw and converted measurements, live stream and gyro zero offsets | Tested on Elbear ACE UNO rev. 1.1.0 |
 
 Keep all checks for one physical module in a single project.
