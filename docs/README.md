@@ -9,9 +9,13 @@
 | Architecture | 32-bit RISC-V |
 | Flash memory | 8 MB |
 
+See the BSP [hardware profile](../libraries/elbear-ace-uno-bsp/docs/hardware.md) and [pinout](../libraries/elbear-ace-uno-bsp/docs/pinout.md).
+
 ## Where to find a guide
 
 Shared board references and project history belong here. Each firmware project keeps its own guide alongside its source: [main application](../firmware/main/) or [component tests](../firmware/component-tests/). Use the [guide template](firmware-template.md) for new projects.
+
+See [Future plans](future-plans.md) for deferred work.
 
 ## Versioning
 
@@ -20,6 +24,7 @@ Shared board references and project history belong here. Each firmware project k
 | Original competition entry | `contest-original` | Source snapshot before refactoring |
 | Stable main firmware | `vX.Y.Z` | GitHub Release |
 | Main firmware release candidate | `vX.Y.Z-rc.N` | GitHub pre-release |
+| [Elbear ACE UNO BSP](../libraries/elbear-ace-uno-bsp/) | `bsp/vX.Y.Z` | Independent library release |
 | Independently versioned component test | `tests/<name>/vX.Y.Z` | Project-specific tag |
 
 For a matching guide, select the same tag on GitHub and open the project's `README.md`. Attach binaries, archives and SHA-256 checksums to the release. Include the board revision and a summary of changes in the release notes.

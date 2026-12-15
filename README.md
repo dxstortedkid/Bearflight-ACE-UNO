@@ -14,10 +14,13 @@ UAV firmware for the **Elbear ACE UNO v1.1.0 (8 MB)** development board, powered
 
 ## Explore the project
 
+Start with [Blink](libraries/elbear-ace-uno-bsp/examples/blink/) to check your PlatformIO setup and the onboard LED. See [Contributing](CONTRIBUTING.md) for coding and build conventions.
+
 | Section | Contents |
 | --- | --- |
 | [Main firmware](firmware/main/) | Main application source and its guide |
 | [Component tests](firmware/component-tests/) | Standalone test projects, each with its own guide |
+| [Elbear ACE UNO BSP](libraries/elbear-ace-uno-bsp/) | Board support package for revision 1.1.0 (8 MB) |
 | [Tools](tools/) | Companion utilities and usage notes |
 | [Documentation](docs/) | Board information, project history and shared references |
 

@@ -1,0 +1,20 @@
+{
+  "name": "elbear-ace-uno-bsp",
+  "version": "0.1.0",
+  "description": "Board support package for the Elbear ACE UNO rev. 1.1.0 (8 MB) with the MIK32 Amur MCU.",
+  "authors": [
+    {
+      "name": "dxstortedkid",
+      "url": "https://github.com/dxstortedkid",
+      "maintainer": true
+    }
+  ],
+  "license": "GPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dxstortedkid/Bearflight-ACE-UNO.git"
+  },
+  "platforms": ["mik32"],
+  "frameworks": ["framework-mik32v2-sdk"],
+  "headers": ["elbear.h"]
+}
