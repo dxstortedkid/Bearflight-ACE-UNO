@@ -9,6 +9,7 @@
 - [Hardware profile](docs/hardware.md) — clock, logic levels, memory capacities and sources.
 - [Pinout](docs/pinout.md) — header labels, MCU ports and shared signals.
 - [Blink](examples/blink/) — standalone board check using the vendor HAL.
+- [Board Info](examples/board-info/) — read the board profile and system clock over USB serial.
 
 ## Development baseline
 
