@@ -28,10 +28,13 @@ On startup `bench` sends STOP on all four channels while the clock check passes.
 | --- | --- |
 | `?`, `i` | Help or selection and planned 16-bit frames (hex) |
 | `1`–`4` | Select one channel and reset its level to 1065 |
+| `b` | Request beacon tone 3 on the selected ESC only. Preview simulates the request. |
 | `+`, `-` | Change the planned level by 5, bounded to 1065–1100 |
 | `a` | Begin two seconds of STOP frames, then wait for `READY` |
 | `g` | During the five-second READY window, request one pulse of up to one second |
-| Space | Cancel or stop. Any non-newline key during the pulse stops it. |
+| Space, `x` | Cancel or stop. Any non-newline key during the pulse stops it. |
+
+Example: press `1`, then `b` to identify M1. Wait for the tone to finish. Press `a`, wait for `READY`, then press `g` once. The channel returns to STOP after one second and must be selected again. `BEEP sent` confirms transmission, not an ESC response.
 
 The level is the v4.6 microsecond-equivalent input, not a PWM signal, RPM or measured thrust. The console clears the selection after each test. A disconnected terminal cannot send a stop key; the timed pulse still ends locally. No commands change direction or write ESC settings.
 

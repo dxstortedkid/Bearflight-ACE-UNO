@@ -5,22 +5,37 @@
  */
 #include "dshot.h"
 
-void dshot_frames(uint16_t frames[MOTOR_COUNT], unsigned motor, unsigned level_us)
+static void pack(uint16_t frames[MOTOR_COUNT], unsigned motor, uint16_t payload)
 {
     for (unsigned i = 0; i < MOTOR_COUNT; ++i)
     {
         frames[i] = 0;
     }
-    if (motor < 1 || motor > MOTOR_COUNT || level_us < IDLE_US || level_us > LIMIT_US)
+    if (motor < 1 || motor > MOTOR_COUNT)
     {
+        return;
+    }
+    uint16_t crc = (payload ^ (payload >> 4) ^ (payload >> 8)) & 0x0f;
+    frames[motor - 1] = (payload << 4) | crc;
+}
+
+void dshot_beep_frames(uint16_t frames[MOTOR_COUNT], unsigned motor)
+{
+    /* BLHeli_S command 3 requires the telemetry bit. */
+    pack(frames, motor, (3U << 1) | 1U);
+}
+
+void dshot_frames(uint16_t frames[MOTOR_COUNT], unsigned motor, unsigned level_us)
+{
+    if (level_us < IDLE_US || level_us > LIMIT_US)
+    {
+        pack(frames, motor, 0);
         return;
     }
     /* Preserve v4.6's idle rounding and linear interpolation. Telemetry bit is zero. */
     const unsigned idle = 48 + ((IDLE_US - 1000) * 1999 + 500) / 1000;
     unsigned value = idle + (level_us - IDLE_US) * (2047 - idle) / (2000 - IDLE_US);
-    uint16_t payload = value << 1;
-    uint16_t crc = (payload ^ (payload >> 4) ^ (payload >> 8)) & 0x0f;
-    frames[motor - 1] = (payload << 4) | crc;
+    pack(frames, motor, value << 1);
 }
 
 #if ESC_OUTPUT

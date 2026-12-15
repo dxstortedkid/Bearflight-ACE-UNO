@@ -90,6 +90,34 @@ static void send_frame(const uint16_t frames[MOTOR_COUNT])
 #endif
 }
 
+static void beep(unsigned motor)
+{
+    if (!motor || !clock_ok())
+    {
+        text("Blocked: select motor and check clock\r\n");
+        return;
+    }
+    const uint16_t stop[MOTOR_COUNT] = {0};
+    uint16_t tone[MOTOR_COUNT];
+    dshot_beep_frames(tone, motor);
+    /* Match v4.6's command burst, then allow the ESC to finish its tone. */
+    for (unsigned i = 0; i < 165; ++i)
+    {
+        uint32_t t = cycles();
+        if (!clock_ok())
+        {
+            text("Clock fault\r\n");
+            return;
+        }
+        send_frame(i < 15 ? tone : stop);
+        while (cycles() - t < PERIOD)
+        {
+            (void)key();
+        }
+    }
+    text(ESC_OUTPUT ? "BEEP sent; check sound\r\n" : "BEEP preview only\r\n");
+}
+
 static void test_motor(unsigned motor, unsigned level)
 {
     const uint16_t stop[MOTOR_COUNT] = {0};
@@ -221,6 +249,10 @@ int main(void)
         {
             level -= STEP_US;
         }
+        else if (c == 'b')
+        {
+            beep(motor);
+        }
         else if (c == 'a')
         {
             test_motor(motor, level);
@@ -232,9 +264,14 @@ int main(void)
             motor = 0;
             level = IDLE_US;
         }
-        else if (c == '?')
+        else if (c == 'g')
         {
-            text("1-4 select | +/- level | i status | a prepare | g pulse | Space stop\r\n");
+            text("Not READY: select 1-4, press a, wait for READY\r\n");
+        }
+        else if (c == '?' || c == 'h')
+        {
+            text("1-4 select | b beep | +/- level | i status\r\n"
+                 "a prepare | wait for READY | g run 1s | Space/x stop\r\n");
         }
         show(motor, level);
 #if ESC_OUTPUT
