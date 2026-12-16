@@ -14,6 +14,8 @@ Development branch for Elbear ACE UNO rev. 1.1.0 (8 MB). The [v4.6 tag](https://
 
 `flight_run` owns the deadline. It services serial input between ticks, then measures `flight_step` separately from the barometer, telemetry and LED work in `background_step`. The timing fields therefore describe the critical step, not the entire period. The boot banner identifies the development build.
 
+See the [FSM review](fsm-review.md) for the v4.6 transition rules, reproduced edge cases and proposed changes awaiting review.
+
 ## Verification
 
 Run `pio run -e mik32v2` here using the [development environment](../../docs/development/environment.md). The ELF and HEX are under `.pio/build/mik32v2/`. The custom upload command references a local Elbear uploader bundle that is not included.
