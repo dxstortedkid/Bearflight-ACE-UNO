@@ -7,7 +7,7 @@
 #ifndef RC_H
 #define RC_H
 
-#include "hw_regs.h"
+#include <stdbool.h>
 #include "tune_cfg.h"
 
 typedef struct {
@@ -31,7 +31,7 @@ typedef struct {
     uint32_t last_byte_us;
 } RC_t;
 
-void          rc_init(RC_t *rc);
+void          rc_init(RC_t *rc, uint32_t baud_div);
 void          rc_flush_rx(RC_t *rc);
 RAM_FUNC void rc_rx_pump(void);   /* Вычет 1 байта USART_1 в SRAM-кольцо (~10 тактов) */
 RAM_FUNC void rc_poll(RC_t *rc);  /* Разбор SRAM-кольца в кадры i-BUS                 */

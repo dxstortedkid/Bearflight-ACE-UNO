@@ -3,6 +3,7 @@
  * @brief Реализация неблокирующего USART_0 для К1948ВК018.
  */
 #include "uart.h"
+#include "hal/mik32_regs.h"
 #include "rc.h"
 
 #define UART_BUF_SZ   (512U)

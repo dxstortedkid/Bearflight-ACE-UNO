@@ -3,6 +3,8 @@
  * @brief Реализация протокола FlySky i-BUS (32 байта, 115200 8N1) на USART_1 в SRAM.
  */
 #include "rc.h"
+#include "hal/board_pins.h"
+#include "hal/timebase.h"
 
 #define IBUS_LEN        (32U)
 #define IBUS_HDR0       (0x20U)
@@ -35,7 +37,7 @@ RAM_FUNC static q16_t stick_norm_q16(uint16_t us, int32_t deadband) {
     return (q16_t)((d * 65536L) / span);
 }
 
-void rc_init(RC_t *rc) {
+void rc_init(RC_t *rc, uint32_t baud_div) {
     uint8_t *z = (uint8_t *)rc;
     for (uint32_t i = 0U; i < sizeof(*rc); i++) z[i] = 0U;
 
@@ -54,7 +56,7 @@ void rc_init(RC_t *rc) {
     PAD1_PUPD = (PAD1_PUPD & ~(0x03UL << shift)) | (0x01UL << shift);
 
     USART1_CTRL1   = 0UL;
-    USART1_DIVIDER = RC_BAUD_DIV;
+    USART1_DIVIDER = baud_div;
     USART1_FLAGS   = USART_FLG_ERR_M;
     USART1_CTRL1   = (1UL << 2U) | (1UL << 0U); /* RE | UE (только приём) */
     while ((USART1_FLAGS & USART_FLG_REACK) == 0UL) {}
@@ -84,7 +86,7 @@ RAM_FUNC void rc_rx_pump(void) {
         uint32_t nxt = (s_ring_head + 1U) & RC_RING_MASK;
         if (nxt != s_ring_tail) {
             s_ring_b[s_ring_head] = b;
-            s_ring_t[s_ring_head] = SCR1_MTIME;
+            s_ring_t[s_ring_head] = time_us();
             s_ring_head           = nxt;
         } else {
             s_ring_err++;

@@ -18,7 +18,7 @@ The [ESC tester](../component-tests/esc-dshot/) owns keyboard motor tests. It pr
 
 | File | Responsibility |
 | --- | --- |
-| [main.c](src/main.c) | Board startup, module initialization and the single static `App` instance |
+| [main.c](src/main.c) | Startup sequence, module initialization and the single static `App` instance |
 | [app.h](src/app.h) | Private application state and interfaces between the files below |
 | [flight.c](src/flight.c) | 500 Hz scheduling, emergency stop, sensor and receiver updates, state machine, control and outputs |
 | [console.c](src/console.c) | Startup messages, diagnostics, calibration and E-stop acknowledgement requests |
@@ -26,6 +26,21 @@ The [ESC tester](../component-tests/esc-dshot/) owns keyboard motor tests. It pr
 | [telemetry.c](src/telemetry.c) | Periodic status line and receiver polling between groups of fields |
 
 `flight_run` owns the deadline. It services serial input between ticks, then measures `flight_step` separately from the barometer, telemetry and LED work in `background_step`. The timing fields therefore describe the critical step, not the entire period. The boot banner identifies the development build.
+
+## Hardware boundary
+
+Build the flight application from the monorepo. PlatformIO includes the [Elbear BSP](../../libraries/elbear-ace-uno-bsp/) directly. The flight drivers still use direct register access. Board startup uses the BSP's nominal clock frequency and checks pin assignments at compile time.
+
+| File | Responsibility |
+| --- | --- |
+| [board.c](src/hal/board.c) and [board.h](src/hal/board.h) | Clock selection, timer and LED setup, baud dividers and LED writes |
+| [board_pins.h](src/hal/board_pins.h) | GPIO bit indices, ESC mask and D4/D8 chip-select routing |
+| [mik32_regs.h](src/hal/mik32_regs.h) | Private MIK32 register addresses, bit masks and peripheral layouts |
+| [timebase.h](src/hal/timebase.h) | Inline microsecond timer and cycle counter reads, startup delays |
+| [compiler.h](include/compiler.h) | Inlining and target-specific SRAM placement |
+| [q16.h](include/q16.h) | Hardware-independent Q16.16 arithmetic |
+
+Public headers do not include the register map or SDK. Keep hardware access in `src/hal` and device drivers. Use unsigned differences for elapsed time: both `time_us()` and `cpu_cycles()` wrap at 32 bits.
 
 ## Flight states
 

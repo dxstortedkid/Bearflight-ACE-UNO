@@ -3,6 +3,8 @@
  * @brief Реализация драйвера GY-91 (MPU-6500/9250 + BMP280) по SPI_1 для К1948ВК018.
  */
 #include "gy91.h"
+#include "hal/board_pins.h"
+#include "hal/timebase.h"
 #include "tune_cfg.h"
 #include "rc.h"
 
@@ -412,7 +414,7 @@ void gy91_reset_zero(GY91_t *st) {
 }
 
 RAM_FUNC bool gy91_update_imu_500hz(GY91_t *st) {
-    uint32_t t0 = SCR1_MTIME;
+    uint32_t t0 = time_us();
     uint8_t tx[15] = { (uint8_t)(MPU_ACCEL_XOUT_H | SPI_READ) }, rx[15] = { 0 };
 
     if (!spi1_burst(DEV_MPU, tx, rx, 15U)) {
@@ -420,7 +422,7 @@ RAM_FUNC bool gy91_update_imu_500hz(GY91_t *st) {
         if (st->consec_spi_err < 0xFFFFU) st->consec_spi_err++;
         return false;
     }
-    st->spi_imu_us = SCR1_MTIME - t0;
+    st->spi_imu_us = time_us() - t0;
     rc_rx_pump();
 
     int16_t a[3] = {
@@ -479,7 +481,7 @@ RAM_FUNC bool gy91_update_imu_500hz(GY91_t *st) {
         st->roll_deg = wrap_deg_180(st->roll_deg + q16_mul(COMP_GAMMA_Q16, wrap_deg_180(acc_roll - st->roll_deg)));
     }
 
-    st->imu_step_us = SCR1_MTIME - t0;
+    st->imu_step_us = time_us() - t0;
     return true;
 }
 

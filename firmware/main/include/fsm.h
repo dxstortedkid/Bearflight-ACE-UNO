@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #pragma once
-#include "hw_regs.h"
+#include <stdbool.h>
+#include <stdint.h>
+#include "compiler.h"
 
 typedef enum
 {

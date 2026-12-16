@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "app.h"
+#include "hal/board.h"
+#include "hal/timebase.h"
 #include "uart.h"
 
 /* Handle a stop before dispatching ordinary console commands. */
@@ -14,7 +16,7 @@ static RAM_FUNC void emergency_stop(App *app)
 
 static RAM_FUNC void wait_for_tick(App *app, uint32_t deadline)
 {
-    while ((int32_t)(SCR1_MTIME - deadline) < 0)
+    while ((int32_t)(time_us() - deadline) < 0)
     {
         rc_poll(&app->rc);
         uart_pump();
@@ -36,7 +38,7 @@ static RAM_FUNC void update_inputs(App *app)
         gy91_update_imu_500hz(&app->imu);
 
     rc_poll(&app->rc);
-    rc_update_500hz(&app->rc, SCR1_MTIME);
+    rc_update_500hz(&app->rc, time_us());
     const GY91_t *imu = &app->imu;
     const RC_t *rc = &app->rc;
     uint16_t sw = rc->ch[RC_CH_ARM];
@@ -135,22 +137,19 @@ static RAM_FUNC void background_step(App *app, uint32_t tick)
     }
     if (tick % TELEM_DIV_TICKS == 0)
         telemetry_print(app);
-    if (status_led(app->fsm.state, tick))
-        GPIO2_SET_STATE = 1UL << PIN_LED_STATUS;
-    else
-        GPIO2_CLEAR = 1UL << PIN_LED_STATUS;
+    board_led_write(status_led(app->fsm.state, tick));
 }
 
 RAM_FUNC void flight_run(App *app)
 {
-    uint32_t deadline = SCR1_MTIME;
+    uint32_t deadline = time_us();
     uint16_t motors[ESC_MOTORS] = {ESC_US_STOP, ESC_US_STOP, ESC_US_STOP, ESC_US_STOP};
     LoopStats *stats = &app->stats;
     for (uint32_t tick = 0;; ++tick)
     {
         wait_for_tick(app, deadline);
-        uint32_t start = SCR1_MTIME;
-        uint32_t cycles = rd_mcycle();
+        uint32_t start = time_us();
+        uint32_t cycles = cpu_cycles();
         if ((int32_t)(start - deadline) > (int32_t)LOOP_PERIOD_US)
         {
             deadline = start;
@@ -159,8 +158,8 @@ RAM_FUNC void flight_run(App *app)
         deadline += LOOP_PERIOD_US;
 
         flight_step(app, tick, motors);
-        stats->cycles = rd_mcycle() - cycles;
-        stats->us = SCR1_MTIME - start;
+        stats->cycles = cpu_cycles() - cycles;
+        stats->us = time_us() - start;
         if (stats->cycles > stats->max_cycles)
             stats->max_cycles = stats->cycles;
         if (stats->us > stats->max_us)

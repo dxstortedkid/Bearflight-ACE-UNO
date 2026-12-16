@@ -7,7 +7,7 @@
 #ifndef TUNE_CFG_H
 #define TUNE_CFG_H
 
-#include "hw_regs.h"
+#include "q16.h"
 #include "user_config.h"
 
 /* === Проверки корректности настроек при компиляции === */
@@ -33,13 +33,11 @@
 #endif
 
 /* === 1. Цикл управления и UART === */
-#define SYS_CLK_HZ                (32000000UL)
 #define LOOP_FREQ_HZ              ((uint32_t)(CFG_LOOP_FREQ_HZ))
 #define LOOP_PERIOD_US            (1000000UL / LOOP_FREQ_HZ)
 #define LOOP_DT_SEC               (1.0 / (double)(CFG_LOOP_FREQ_HZ))
 #define LOOP_DT_Q16               Q16_FROM_FLOAT(LOOP_DT_SEC)
 
-#define UART_BAUD_DIV             ((SYS_CLK_HZ + ((uint32_t)(CFG_UART_BAUD) / 2UL)) / (uint32_t)(CFG_UART_BAUD))
 #define TELEM_DIV_TICKS           ((CFG_TELEM_FREQ_HZ > 0) ? (LOOP_FREQ_HZ / (uint32_t)(CFG_TELEM_FREQ_HZ)) : LOOP_FREQ_HZ)
 
 /* === 2. Фильтры GY-91 (alpha = 2*pi*fc / (2*pi*fc + fs)) === */
@@ -57,7 +55,6 @@
 #define MIX_DESAT_ENABLED         ((CFG_MIX_DESAT_ENABLE) != 0)
 
 /* === 3. Приёмник FlySky FS-A8S (i-BUS 115200 8N1) === */
-#define RC_BAUD_DIV               ((SYS_CLK_HZ + 57600UL) / 115200UL)
 #define RC_CHANNELS               (10U)
 #define RC_TIMEOUT_US             ((uint32_t)(CFG_RC_FAILSAFE_MS) * 1000UL)
 #define RC_FRAME_GAP_US           (3000UL)

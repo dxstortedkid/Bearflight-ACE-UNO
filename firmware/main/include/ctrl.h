@@ -5,7 +5,7 @@
 #ifndef CTRL_H
 #define CTRL_H
 
-#include "hw_regs.h"
+#include <stdbool.h>
 #include "tune_cfg.h"
 
 typedef struct {

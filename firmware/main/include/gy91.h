@@ -5,7 +5,8 @@
 #ifndef GY91_H
 #define GY91_H
 
-#include "hw_regs.h"
+#include <stdbool.h>
+#include "q16.h"
 
 typedef struct {
     int16_t  raw_acc[3];

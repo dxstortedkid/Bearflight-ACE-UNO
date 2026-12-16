@@ -5,7 +5,8 @@
 #ifndef UART_H
 #define UART_H
 
-#include "hw_regs.h"
+#include <stdbool.h>
+#include "q16.h"
 
 void          uart_init(uint32_t baud_div);
 RAM_FUNC void uart_pump(void);

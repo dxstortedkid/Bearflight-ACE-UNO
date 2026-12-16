@@ -4,6 +4,8 @@
  *        DShot300 (SRAM) / PWM 400 Гц + маппинг выходов + DShot реверс (cmd 20/21).
  */
 #include "esc.h"
+#include "hal/board_pins.h"
+#include "hal/timebase.h"
 #include "rc.h"
 
 #define DSHOT300_W_T0H      (7U)
@@ -159,9 +161,9 @@ static void esc_select_proto(ESC_t *drv, ESC_Proto_t proto) {
     }
 
     /* 2.0 с чистых нулей для армирования BLHeli_S 16.7 */
-    uint32_t t = SCR1_MTIME;
+    uint32_t t = time_us();
     for (uint32_t i = 0U; i < 1000U; i++) {
-        while ((int32_t)(SCR1_MTIME - t) < 0) {}
+        while ((int32_t)(time_us() - t) < 0) {}
         t += LOOP_PERIOD_US;
         esc_write_500hz(drv, stop);
     }
@@ -170,7 +172,7 @@ static void esc_select_proto(ESC_t *drv, ESC_Proto_t proto) {
     if (proto == ESC_PROTO_DSHOT300) {
         drv->dir_cmd_rem = DSHOT_DIR_REPEATS;
         for (uint32_t i = 0U; i < (DSHOT_DIR_REPEATS + 25U); i++) {
-            while ((int32_t)(SCR1_MTIME - t) < 0) {}
+            while ((int32_t)(time_us() - t) < 0) {}
             t += LOOP_PERIOD_US;
             esc_write_500hz(drv, stop);
         }

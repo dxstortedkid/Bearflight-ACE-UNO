@@ -6,7 +6,7 @@
 #ifndef ESC_H
 #define ESC_H
 
-#include "hw_regs.h"
+#include <stdbool.h>
 #include "tune_cfg.h"
 
 #define DSHOT_CMD_SPIN_NORM (20U) /* Обычное вращение (BLHeli_S 16.7, без записи EEPROM) */
