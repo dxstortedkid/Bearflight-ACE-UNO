@@ -9,7 +9,6 @@
 #include "hw_regs.h"
 #include "tune_cfg.h"
 
-#define DSHOT_CMD_BEEP3     (3U)
 #define DSHOT_CMD_SPIN_NORM (20U) /* Обычное вращение (BLHeli_S 16.7, без записи EEPROM) */
 #define DSHOT_CMD_SPIN_REV  (21U) /* Реверс вращения  (BLHeli_S 16.7, без записи EEPROM) */
 
@@ -34,14 +33,11 @@ typedef struct {
 } ESC_t;
 
 void          esc_init(ESC_t *drv, ESC_Proto_t proto);
-void          esc_select_proto(ESC_t *drv, ESC_Proto_t proto);
 const char   *esc_proto_name(ESC_Proto_t proto);
 const char   *esc_pin_name(uint8_t phys_idx);
 const char   *esc_motor_name(uint8_t motor_idx);
 RAM_FUNC void esc_set_armed(ESC_t *drv, bool arm);
 RAM_FUNC void esc_apply_dir_async(ESC_t *drv);
-void          esc_toggle_dir(ESC_t *drv, uint8_t motor_idx);
-void          esc_beep(ESC_t *drv, uint16_t cmd);
 RAM_FUNC void esc_write_500hz(ESC_t *drv, const uint16_t m_us[ESC_MOTORS]);
 
 #endif /* ESC_H */

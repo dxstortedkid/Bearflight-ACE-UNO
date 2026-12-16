@@ -1,8 +1,8 @@
 # Flight state machine review
 
-Baseline: `v4.6`. The application split at `4e99e25` retained the same [FSM](src/fsm.c), [receiver logic](src/rc.c) and thresholds. The proposed rules below are not implemented.
+Historical baseline: `v4.6`. The application split at `4e99e25` retained the original FSM, receiver logic and thresholds. See the [current state table and regression tests](README.md#flight-states) for the replacement. Bench operation now uses a separate image.
 
-## Current transitions
+## v4.6 transitions
 
 The [flight loop](src/flight.c) updates the IMU and receiver before calling the FSM. The controller and ESC driver use the resulting state in the same tick. The default period is 2 ms.
 
@@ -27,7 +27,7 @@ With the [current settings](include/user_config.h), RC prearm checks require fre
 
 ## Reproduced on a host
 
-Run from `firmware/main` with the baseline sources:
+Run from `firmware/main` in a checkout of [review commit 7d3750a](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/7d3750a/firmware/main):
 
 ```sh
 cc -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/fsm_v46.c src/fsm.c src/rc.c -o /tmp/fsm-v46
@@ -44,7 +44,7 @@ These are characterization tests, not desired behavior. They supply synthetic in
 | IMU failure and link timeout on the same armed tick | The FSM enters `FAILSAFE`, but the first matching branch records only `FAULT_IMU`. |
 | No new packet for 2³¹ µs (35 min 47.484 s) after a previous valid packet | The signed age becomes negative and `link_ok` becomes true again. The test advances a synthetic timestamp; the short timeout across timer wrap works correctly. |
 
-## Proposed policy for review
+## Original proposal
 
 Keep the four states and the existing numeric thresholds. Make the following changes independently testable:
 
@@ -54,4 +54,4 @@ Keep the four states and the existing numeric thresholds. Make the following cha
 4. **Ownership:** the FSM alone writes its lockout, state and fault fields. Console and receiver provide events. Permit bench entry only from `DISARMED`; a source change cancels pending requests. Treat calibration retry as a separate recovery event.
 5. **Diagnostics:** collect simultaneous faults before choosing one transition. Keep active blockers separate from the last fault history. Report invalid states as unknown instead of displaying `DISARMED`.
 
-The FSM can consume one small input snapshot per tick without accessing device drivers. Keep serial formatting, LED patterns and sensor acquisition outside the transition logic. Confirm the policy before changing runtime behavior.
+The implemented version adds `BOOT`, `READY` and `ERROR` to distinguish initialization, readiness and errors from the four baseline states. Serial formatting, LED patterns and sensor acquisition live outside the transition logic.

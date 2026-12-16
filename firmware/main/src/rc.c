@@ -132,7 +132,8 @@ RAM_FUNC void rc_feed_byte(RC_t *rc, uint8_t b, uint32_t now_us) {
         tmp[i] = (uint16_t)rc->buf[off] | ((uint16_t)rc->buf[off + 1U] << 8U);
     }
 
-    if (tmp[RC_CH_THR] < 950U || tmp[RC_CH_THR] > 2100U) {
+    if (tmp[RC_CH_THR] < 950U || tmp[RC_CH_THR] > 2100U ||
+        tmp[RC_CH_ARM] < 850U || tmp[RC_CH_ARM] > 2150U) {
         rc->bad_frames++;
         return;
     }
@@ -151,7 +152,7 @@ RAM_FUNC void rc_feed_byte(RC_t *rc, uint8_t b, uint32_t now_us) {
     }
 
     rc->last_pkt_us   = now_us;
-    rc->ever_received = true;
+    rc->frame_valid   = true;
     rc->pkt_count++;
 }
 
@@ -175,20 +176,16 @@ RAM_FUNC void rc_poll(RC_t *rc) {
 }
 
 RAM_FUNC void rc_update_500hz(RC_t *rc, uint32_t now_us) {
-    int32_t age_us = (int32_t)(now_us - rc->last_pkt_us);
-    rc->link_ok = rc->ever_received && (age_us < (int32_t)RC_TIMEOUT_US);
+    /* Once expired, only another accepted frame can restore freshness. */
+    if (now_us - rc->last_pkt_us >= RC_TIMEOUT_US) rc->frame_valid = false;
+    rc->link_ok = rc->frame_valid;
     if (!rc->link_ok) {
         rc->thr_us     = ESC_US_STOP;
         rc->roll_norm  = 0;
         rc->pitch_norm = 0;
         rc->yaw_norm   = 0;
-        rc->arm_sw     = false;
         return;
     }
-
-    uint16_t sw_arm = rc->ch[RC_CH_ARM];
-    if      (sw_arm >= RC_SW_HIGH_US) rc->arm_sw = true;
-    else if (sw_arm <= RC_SW_LOW_US)  rc->arm_sw = false;
 
     uint16_t sw_mode = rc->ch[RC_CH_MODE];
     if      (sw_mode >= RC_SW_HIGH_US) rc->acro_sw = true;

@@ -10,10 +10,7 @@ RAM_FUNC void telemetry_print(App *app)
     rc_poll(rc);
     uart_putc('[');
     uart_puts(fsm_state_name(app->fsm.state));
-    if (app->bench.enabled)
-        uart_puts(app->bench.direct ? " B-DIR" : " B-PID");
-    else
-        uart_puts(rc->acro_sw ? " ACRO" : " ANGL");
+    uart_puts(rc->acro_sw ? " ACRO" : " ANGL");
     uart_puts("] RC=");
     uart_puts(rc->link_ok ? "OK" : "NO");
     if (rc->link_ok)
@@ -74,6 +71,11 @@ RAM_FUNC void telemetry_print(App *app)
     {
         uart_puts(" FLT=");
         uart_put_hex8(app->fsm.fault_mask);
+    }
+    if (app->fsm.last_fault)
+    {
+        uart_puts(" LAST=");
+        uart_put_hex8(app->fsm.last_fault);
     }
     uart_putc('\n');
     rc_poll(rc);

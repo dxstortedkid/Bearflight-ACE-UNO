@@ -125,7 +125,7 @@
  *   0 = обычное направление (DShot cmd 20)
  *   1 = реверс вращения     (DShot cmd 21)
  * Работает без перепайки проводов и без износа EEPROM (только в режиме DShot300).
- * На стенде можно переключать «на лету» клавишей [v] после выбора мотора [o]. */
+ * The flight console cannot override these settings. */
 #define CFG_MOTOR_RR_REV          1       /* M1: Задний правый  */
 #define CFG_MOTOR_FR_REV          0       /* M2: Передний правый*/
 #define CFG_MOTOR_RL_REV          0       /* M3: Задний левый   */

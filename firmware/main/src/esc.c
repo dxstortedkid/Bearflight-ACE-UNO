@@ -93,6 +93,8 @@ const char *esc_motor_name(uint8_t motor_idx) {
     return (motor_idx < ESC_MOTORS) ? names[motor_idx] : "??";
 }
 
+static void esc_select_proto(ESC_t *drv, ESC_Proto_t proto);
+
 void esc_init(ESC_t *drv, ESC_Proto_t proto) {
     PM_CLK_APB_P_SET = PM_CLK_TIM32_1_M | PM_CLK_GPIO0_M | PM_CLK_GPIO1_M;
     PM_TIMER_CFG    &= ~(0x07UL << 3U);
@@ -119,7 +121,7 @@ void esc_init(ESC_t *drv, ESC_Proto_t proto) {
     esc_select_proto(drv, proto);
 }
 
-void esc_select_proto(ESC_t *drv, ESC_Proto_t proto) {
+static void esc_select_proto(ESC_t *drv, ESC_Proto_t proto) {
     static const uint16_t stop[ESC_MOTORS] = { ESC_US_STOP, ESC_US_STOP, ESC_US_STOP, ESC_US_STOP };
     drv->armed       = false;
     drv->protocol    = proto;
@@ -190,24 +192,6 @@ RAM_FUNC void esc_set_armed(ESC_t *drv, bool arm) {
 RAM_FUNC void esc_apply_dir_async(ESC_t *drv) {
     if (!drv->armed && (drv->protocol == ESC_PROTO_DSHOT300)) {
         drv->dir_cmd_rem = DSHOT_DIR_REPEATS;
-    }
-}
-
-void esc_toggle_dir(ESC_t *drv, uint8_t motor_idx) {
-    if (drv->armed || motor_idx >= ESC_MOTORS) return;
-    drv->motor_rev[motor_idx] = !drv->motor_rev[motor_idx];
-    esc_apply_dir_async(drv);
-}
-
-void esc_beep(ESC_t *drv, uint16_t cmd) {
-    if (drv->armed || drv->protocol != ESC_PROTO_DSHOT300) return;
-    uint16_t pkt = dshot_pack(cmd, true);
-    uint16_t f[4] = { pkt, pkt, pkt, pkt };
-    uint32_t t = SCR1_MTIME;
-    for (uint32_t r = 0U; r < 15U; r++) {
-        while ((int32_t)(SCR1_MTIME - t) < 0) {}
-        t += LOOP_PERIOD_US;
-        dshot300_tx_sram(f);
     }
 }
 

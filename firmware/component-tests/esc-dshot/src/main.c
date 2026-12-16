@@ -208,6 +208,7 @@ int main(void)
     }
     unsigned motor = 0, level = IDLE_US;
 #if ESC_OUTPUT
+    text("[BOOT] Bearflight ESC BENCH\r\n");
     const uint16_t stop[MOTOR_COUNT] = {0};
     if (!dshot_init())
     {
@@ -215,6 +216,8 @@ int main(void)
         return 1;
     }
     uint32_t last = cycles(), idle_frames = 0;
+#else
+    text("[BOOT] Bearflight ESC PREVIEW\r\n");
 #endif
     for (;;)
     {

@@ -5,17 +5,16 @@
 /* Handle a stop before dispatching ordinary console commands. */
 static RAM_FUNC void emergency_stop(App *app)
 {
-    app->bench.arm_requested = false;
-    app->bench.enabled = false;
+    app->acknowledge = false;
     fsm_estop(&app->fsm);
     esc_set_armed(&app->esc, false);
     ctrl_reset(&app->ctrl);
     uart_puts("\n[E-STOP] Motors CUT!\n");
 }
 
-static RAM_FUNC void wait_for_tick(App *app, uint32_t *deadline)
+static RAM_FUNC void wait_for_tick(App *app, uint32_t deadline)
 {
-    while ((int32_t)(SCR1_MTIME - *deadline) < 0)
+    while ((int32_t)(SCR1_MTIME - deadline) < 0)
     {
         rc_poll(&app->rc);
         uart_pump();
@@ -24,8 +23,8 @@ static RAM_FUNC void wait_for_tick(App *app, uint32_t *deadline)
             continue;
         if (key == ' ')
             emergency_stop(app);
-        else if (console_handle(app, key) == RESYNC_DEADLINE)
-            *deadline = SCR1_MTIME;
+        else
+            console_handle(app, key);
     }
 }
 
@@ -33,46 +32,51 @@ static RAM_FUNC void update_inputs(App *app)
 {
     if (app->fsm.state == FSM_CALIBRATING)
         (void)gy91_cal_step_500hz(&app->imu);
-    else
+    else if (app->fsm.state != FSM_ERROR)
         gy91_update_imu_500hz(&app->imu);
 
     rc_poll(&app->rc);
     rc_update_500hz(&app->rc, SCR1_MTIME);
-    if (app->bench.enabled && app->rc.link_ok)
-    {
-        app->bench.enabled = false;
-        app->bench.arm_requested = false;
-        fsm_force_disarm(&app->fsm);
-        uart_puts("\n[RC] Link detected -> RC mode\n");
-    }
-    fsm_step_500hz(&app->fsm, &app->imu, &app->rc, app->bench.enabled, app->bench.arm_requested);
+    const GY91_t *imu = &app->imu;
+    const RC_t *rc = &app->rc;
+    uint16_t sw = rc->ch[RC_CH_ARM];
+    ArmSwitch arm = ARM_UNKNOWN;
+    if (rc->link_ok && sw <= RC_SW_LOW_US)
+        arm = ARM_LOW;
+    else if (rc->link_ok && sw >= RC_SW_HIGH_US)
+        arm = ARM_HIGH;
+
+    q16_t roll = q16_abs(imu->roll_deg);
+    q16_t pitch = q16_abs(imu->pitch_deg);
+    const FsmInputs inputs = {
+        .cal_done = imu->cal_done,
+        .cal_ok = imu->cal_ok,
+        .imu_healthy =
+            app->fsm.imu_detected && imu->cal_ok && imu->consec_spi_err < SAFE_MAX_CONSEC_SPI_ERR,
+        .link_ok = rc->link_ok,
+        .arm = arm,
+        .throttle_low = rc->ch[RC_CH_THR] <= SAFE_ARM_THR_MAX_US,
+        .level = roll <= SAFE_MAX_ARM_TILT_Q16 && pitch <= SAFE_MAX_ARM_TILT_Q16,
+        .still = q16_abs(imu->gyr_dps[0]) <= SAFE_MAX_ARM_GYRO_Q16 &&
+                 q16_abs(imu->gyr_dps[1]) <= SAFE_MAX_ARM_GYRO_Q16 &&
+                 q16_abs(imu->gyr_dps[2]) <= SAFE_MAX_ARM_GYRO_Q16,
+        .over_tilt = roll > SAFE_CRASH_ANGLE_Q16 || pitch > SAFE_CRASH_ANGLE_Q16,
+        .acknowledge = app->acknowledge,
+    };
+    app->acknowledge = false;
+    fsm_step_500hz(&app->fsm, &inputs);
 }
 
 static RAM_FUNC void update_control(App *app, bool armed, uint16_t motors[ESC_MOTORS])
 {
-    const Bench *bench = &app->bench;
     const RC_t *rc = &app->rc;
-    bool direct = bench->enabled && bench->direct;
-    app->esc.slew_en = direct && ESC_SLEW_ENABLE_DEFAULT;
     esc_set_armed(&app->esc, armed);
-
-    if (armed && direct)
-    {
-        for (unsigned i = 0; i < ESC_MOTORS; ++i)
-        {
-            bool selected = bench->motor == 0 || bench->motor == i + 1U;
-            motors[i] = selected ? bench->throttle_us : ESC_US_STOP;
-        }
-        return;
-    }
 
     /* The disarmed controller still runs its reset path on every tick. */
     bool acro = false;
     uint16_t throttle = ESC_US_STOP;
     q16_t roll = 0, pitch = 0, yaw = 0;
-    if (armed && bench->enabled)
-        throttle = bench->throttle_us;
-    else if (armed)
+    if (armed)
     {
         throttle = rc->thr_us;
         acro = rc->acro_sw;
@@ -93,22 +97,45 @@ static RAM_FUNC void flight_step(App *app, uint32_t tick, uint16_t motors[ESC_MO
     rc_poll(&app->rc);
 
     /* Repeat at odd seconds for ESCs powered after the board. */
-    if (!armed && app->fsm.state != FSM_CALIBRATING && tick % (2U * LOOP_FREQ_HZ) == LOOP_FREQ_HZ)
+    if ((app->fsm.state == FSM_DISARMED || app->fsm.state == FSM_READY) &&
+        tick % (2U * LOOP_FREQ_HZ) == LOOP_FREQ_HZ)
         esc_apply_dir_async(&app->esc);
     esc_write_500hz(&app->esc, motors);
     rc_poll(&app->rc);
 }
 
+static RAM_FUNC bool status_led(FlightState_t state, uint32_t tick)
+{
+    switch (state)
+    {
+    case FSM_ARMED:
+        return true;
+    case FSM_CALIBRATING:
+        return tick % 100U < 50U;
+    case FSM_FAILSAFE:
+        return tick % 50U < 25U;
+    case FSM_READY:
+        return tick % 500U < 80U;
+    case FSM_DISARMED:
+        tick %= 500U;
+        return tick < 50U || (tick >= 100U && tick < 150U);
+    case FSM_ERROR:
+        return tick % 500U < 400U;
+    default:
+        return false;
+    }
+}
+
 static RAM_FUNC void background_step(App *app, uint32_t tick)
 {
-    if (app->fsm.state != FSM_CALIBRATING && tick % 10U == 0)
+    if (app->fsm.state != FSM_CALIBRATING && app->fsm.state != FSM_ERROR && tick % 10U == 0)
     {
         gy91_update_baro_50hz(&app->imu);
         rc_poll(&app->rc);
     }
     if (tick % TELEM_DIV_TICKS == 0)
         telemetry_print(app);
-    if (fsm_led_pattern(&app->fsm, tick))
+    if (status_led(app->fsm.state, tick))
         GPIO2_SET_STATE = 1UL << PIN_LED_STATUS;
     else
         GPIO2_CLEAR = 1UL << PIN_LED_STATUS;
@@ -121,7 +148,7 @@ RAM_FUNC void flight_run(App *app)
     LoopStats *stats = &app->stats;
     for (uint32_t tick = 0;; ++tick)
     {
-        wait_for_tick(app, &deadline);
+        wait_for_tick(app, deadline);
         uint32_t start = SCR1_MTIME;
         uint32_t cycles = rd_mcycle();
         if ((int32_t)(start - deadline) > (int32_t)LOOP_PERIOD_US)

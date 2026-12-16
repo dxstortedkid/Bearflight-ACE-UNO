@@ -17,10 +17,9 @@ typedef struct {
     q16_t    pitch_norm;
     q16_t    yaw_norm;
 
-    bool     arm_sw;
     bool     acro_sw;
     bool     link_ok;
-    bool     ever_received;
+    bool     frame_valid;
 
     uint32_t last_pkt_us;
     uint32_t pkt_count;

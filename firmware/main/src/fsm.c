@@ -1,150 +1,160 @@
-/**
- * @file fsm.c
- * @brief Реализация конечного автомата безопасности и предполётных проверок БПЛА (SRAM).
- */
+/* SPDX-License-Identifier: GPL-3.0-only */
 #include "fsm.h"
 #include "tune_cfg.h"
 
-void fsm_init(FSM_t *f, bool imu_ok) {
-    f->imu_ok      = imu_ok;
-    f->arm_lockout = true;
-    f->prearm_mask = 0U;
-    f->fault_mask  = imu_ok ? 0U : FAULT_IMU;
-    f->crash_ticks = 0U;
-    f->state       = imu_ok ? FSM_CALIBRATING : FSM_FAILSAFE;
+static RAM_FUNC void fault(FSM_t *f, FlightState_t state, uint8_t causes)
+{
+    f->fault_mask |= causes;
+    f->last_fault = f->fault_mask;
+    f->state = state;
+    f->crash_ticks = 0;
 }
 
-void fsm_request_cal(FSM_t *f) {
-    if (f->state == FSM_ARMED || !f->imu_ok) return;
-    f->fault_mask  &= (uint8_t)(~FAULT_IMU);
-    f->arm_lockout  = true;
-    f->crash_ticks  = 0U;
-    f->state        = FSM_CALIBRATING;
+void fsm_init(FSM_t *f)
+{
+    *f = (FSM_t){.state = FSM_BOOT};
 }
 
-RAM_FUNC void fsm_estop(FSM_t *f) {
-    f->fault_mask |= FAULT_ESTOP;
-    f->arm_lockout = true;
-    f->crash_ticks = 0U;
-    f->state       = FSM_FAILSAFE;
+void fsm_boot_complete(FSM_t *f, bool imu_detected)
+{
+    if (f->state != FSM_BOOT)
+        return;
+    f->imu_detected = imu_detected;
+    if (imu_detected)
+        f->state = FSM_CALIBRATING;
+    else
+        fault(f, FSM_ERROR, FAULT_IMU);
 }
 
-RAM_FUNC void fsm_force_disarm(FSM_t *f) {
-    f->arm_lockout = true;
-    f->crash_ticks = 0U;
-    if (f->state == FSM_ARMED) f->state = FSM_DISARMED;
+bool fsm_request_cal(FSM_t *f)
+{
+    bool retry = (f->state == FSM_ERROR || f->state == FSM_FAILSAFE) &&
+                 (f->fault_mask & FAULT_IMU) && !(f->fault_mask & FAULT_STATE);
+    if (!f->imu_detected || (!retry && f->state != FSM_DISARMED && f->state != FSM_READY))
+        return false;
+    f->state = FSM_CALIBRATING;
+    f->prearm_mask = 0;
+    return true;
 }
 
-const char *fsm_state_name(FlightState_t st) {
-    switch (st) {
-        case FSM_CALIBRATING: return "CALIB";
-        case FSM_ARMED:       return "ARMED";
-        case FSM_FAILSAFE:    return "FAILSAFE";
-        default:              return "DISARMED";
-    }
+RAM_FUNC void fsm_estop(FSM_t *f)
+{
+    /* An interrupted calibration must be repeated before recovery. */
+    bool interrupted = f->state == FSM_CALIBRATING || f->state == FSM_BOOT;
+    FlightState_t next = interrupted || f->state == FSM_ERROR ? FSM_ERROR : FSM_FAILSAFE;
+    fault(f, next, FAULT_ESTOP | (interrupted ? FAULT_IMU : 0));
 }
 
-RAM_FUNC void fsm_step_500hz(FSM_t *f, const GY91_t *imu, const RC_t *rc,
-                             bool bench_mode, bool bench_arm_req) {
-    if (f->state == FSM_CALIBRATING) {
-        if (imu->cal_done) {
-            if (imu->cal_ok) {
-                f->fault_mask &= (uint8_t)(~FAULT_IMU);
-                f->state = (f->fault_mask == 0U) ? FSM_DISARMED : FSM_FAILSAFE;
-            } else {
-                f->fault_mask |= FAULT_IMU;
-                f->state       = FSM_FAILSAFE;
-            }
+static RAM_FUNC uint8_t blockers(const FsmInputs *in)
+{
+    uint8_t mask = 0;
+    if (!in->imu_healthy)
+        mask |= PREARM_IMU_FAIL;
+    if (!in->link_ok)
+        mask |= PREARM_RC_LOSS;
+    if (!in->throttle_low)
+        mask |= PREARM_THR_HIGH;
+    if (!in->level)
+        mask |= PREARM_NOT_LEVEL;
+    if (!in->still)
+        mask |= PREARM_GYRO_MOVING;
+    return mask;
+}
+
+RAM_FUNC void fsm_step_500hz(FSM_t *f, const FsmInputs *in)
+{
+    if (f->state == FSM_BOOT || f->state == FSM_ERROR)
+        return;
+    if (f->state == FSM_CALIBRATING)
+    {
+        if (!in->cal_done)
+            return;
+        if (!in->cal_ok)
+        {
+            fault(f, FSM_ERROR, FAULT_IMU);
+            return;
         }
+        f->fault_mask &= (uint8_t)~FAULT_IMU;
+        f->state = f->fault_mask ? FSM_FAILSAFE : FSM_DISARMED;
         return;
     }
 
-    bool imu_healthy = f->imu_ok && imu->cal_ok && (imu->consec_spi_err < SAFE_MAX_CONSEC_SPI_ERR);
-    if (!imu_healthy) f->fault_mask |= FAULT_IMU;
+    f->prearm_mask = blockers(in);
+    bool low = in->link_ok && in->arm == ARM_LOW;
+    switch (f->state)
+    {
+    case FSM_DISARMED:
+    case FSM_READY:
+        /* READY records a qualified LOW. A rejected HIGH cannot be queued. */
+        if (!in->imu_healthy)
+            fault(f, FSM_FAILSAFE, FAULT_IMU);
+        else if (!f->prearm_mask && low)
+            f->state = FSM_READY;
+        else if (!f->prearm_mask && f->state == FSM_READY && in->arm == ARM_HIGH)
+            f->state = FSM_ARMED;
+        else
+        {
+            if (!low)
+                f->prearm_mask |= PREARM_SW_LOCKOUT;
+            f->state = FSM_DISARMED;
+        }
+        break;
 
-    bool level_ok  = (q16_abs(imu->roll_deg)  <= SAFE_MAX_ARM_TILT_Q16) &&
-                     (q16_abs(imu->pitch_deg) <= SAFE_MAX_ARM_TILT_Q16);
-    bool still_ok  = (q16_abs(imu->gyr_dps[0]) <= SAFE_MAX_ARM_GYRO_Q16) &&
-                     (q16_abs(imu->gyr_dps[1]) <= SAFE_MAX_ARM_GYRO_Q16) &&
-                     (q16_abs(imu->gyr_dps[2]) <= SAFE_MAX_ARM_GYRO_Q16);
-    bool over_tilt = (q16_abs(imu->roll_deg)  > SAFE_CRASH_ANGLE_Q16) ||
-                     (q16_abs(imu->pitch_deg) > SAFE_CRASH_ANGLE_Q16);
-
-    bool arm_req = bench_mode ? bench_arm_req : (rc->link_ok && rc->arm_sw);
-    bool thr_low = bench_mode ? true          : (rc->ch[RC_CH_THR] <= SAFE_ARM_THR_MAX_US);
-
-    if ((f->state != FSM_ARMED) && !arm_req) {
-        f->arm_lockout = false;
+    case FSM_ARMED:
+    {
+        uint8_t causes = 0;
+        if (!in->imu_healthy)
+            causes |= FAULT_IMU;
+        if (!in->link_ok)
+            causes |= FAULT_RC_LOSS;
+        if (!in->over_tilt)
+            f->crash_ticks = 0;
+        else if (++f->crash_ticks >= SAFE_CRASH_DEBOUNCE_TICKS)
+            causes |= FAULT_CRASH_ANGLE;
+        if (causes)
+            fault(f, FSM_FAILSAFE, causes);
+        else if (low)
+        {
+            f->crash_ticks = 0;
+            f->state = FSM_DISARMED;
+        }
+        break;
     }
-
-    uint8_t pm = 0U;
-    if (!imu_healthy)                pm |= PREARM_IMU_FAIL;
-    if (!bench_mode && !rc->link_ok) pm |= PREARM_RC_LOSS;
-    if (!thr_low)                    pm |= PREARM_THR_HIGH;
-    if (!level_ok)                   pm |= PREARM_NOT_LEVEL;
-    if (!still_ok)                   pm |= PREARM_GYRO_MOVING;
-    if (f->arm_lockout)              pm |= PREARM_SW_LOCKOUT;
-    f->prearm_mask = pm;
-
-    switch (f->state) {
-        case FSM_DISARMED:
-            f->crash_ticks = 0U;
-            if (!imu_healthy) {
-                f->arm_lockout = true;
-                f->state       = FSM_FAILSAFE;
-            } else if (arm_req && (pm == 0U)) {
-                f->state = FSM_ARMED;
-            }
+    case FSM_FAILSAFE:
+        if (!in->imu_healthy)
+            fault(f, FSM_FAILSAFE, FAULT_IMU);
+        if (!low || f->prearm_mask)
             break;
-
-        case FSM_ARMED:
-            if (!imu_healthy) {
-                f->fault_mask |= FAULT_IMU;
-                f->arm_lockout = true;
-                f->state       = FSM_FAILSAFE;
-            } else if (!bench_mode && !rc->link_ok) {
-                f->fault_mask |= FAULT_RC_LOSS;
-                f->arm_lockout = true;
-                f->state       = FSM_FAILSAFE;
-            } else if (!arm_req) {
-                f->crash_ticks = 0U;
-                f->state       = FSM_DISARMED;
-            } else if (over_tilt) {
-                if (++f->crash_ticks >= SAFE_CRASH_DEBOUNCE_TICKS) {
-                    f->fault_mask |= FAULT_CRASH_ANGLE;
-                    f->arm_lockout = true;
-                    f->state       = FSM_FAILSAFE;
-                }
-            } else {
-                f->crash_ticks = 0U;
-            }
+        if ((f->fault_mask & FAULT_ESTOP) && !in->acknowledge)
             break;
-
-        case FSM_FAILSAFE:
-            f->crash_ticks = 0U;
-            if (!arm_req) {
-                f->fault_mask &= (uint8_t)(~FAULT_ESTOP);
-                if (imu_healthy)               f->fault_mask &= (uint8_t)(~FAULT_IMU);
-                if (bench_mode || rc->link_ok) f->fault_mask &= (uint8_t)(~FAULT_RC_LOSS);
-                if (level_ok)                  f->fault_mask &= (uint8_t)(~FAULT_CRASH_ANGLE);
-
-                if ((f->fault_mask == 0U) && thr_low) {
-                    f->state = FSM_DISARMED;
-                }
-            }
-            break;
-
-        default:
-            f->state = FSM_FAILSAFE;
-            break;
+        f->fault_mask = 0;
+        f->state = FSM_DISARMED;
+        break;
+    default:
+        fault(f, FSM_ERROR, FAULT_STATE);
+        break;
     }
 }
 
-RAM_FUNC bool fsm_led_pattern(const FSM_t *f, uint32_t tick_500hz) {
-    if (f->state == FSM_ARMED)       return true;
-    if (f->state == FSM_CALIBRATING) return ((tick_500hz % 100U) < 50U);
-    if (f->state == FSM_FAILSAFE)    return ((tick_500hz % 50U)  < 25U);
-    uint32_t p = tick_500hz % 500U;
-    if (f->prearm_mask == 0U) return (p < 80U);
-    return (p < 50U) || (p >= 100U && p < 150U);
+const char *fsm_state_name(FlightState_t state)
+{
+    switch (state)
+    {
+    case FSM_BOOT:
+        return "BOOT";
+    case FSM_CALIBRATING:
+        return "CALIB";
+    case FSM_DISARMED:
+        return "DISARMED";
+    case FSM_READY:
+        return "READY";
+    case FSM_ARMED:
+        return "ARMED";
+    case FSM_FAILSAFE:
+        return "FAILSAFE";
+    case FSM_ERROR:
+        return "ERROR";
+    default:
+        return "UNKNOWN";
+    }
 }

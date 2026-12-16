@@ -3,6 +3,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#if !defined(ESC_OUTPUT) || (ESC_OUTPUT != 0 && ESC_OUTPUT != 1)
+#error "Choose the PlatformIO preview or bench environment"
+#endif
+
 enum
 {
     MOTOR_COUNT = 4,

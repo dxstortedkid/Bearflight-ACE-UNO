@@ -4,6 +4,8 @@ Standalone Elbear ACE UNO rev. 1.1.0 project based on Bearflight v4.6. The defau
 
 ## Build
 
+The firmware image selects the mode at startup. The default `preview` environment defines `ESC_OUTPUT=0`; `bench` defines `ESC_OUTPUT=1`. Use `#if ESC_OUTPUT`, since `#ifdef ESC_OUTPUT` would also be true in preview. Both images print their mode at boot. Press `i` if you opened the terminal after startup. Neither image links the flight state machine.
+
 Install MIK32 PlatformIO platform 0.6.0 and `framework-mik32v2-sdk` 0.3.0. Open this directory as a PlatformIO project.
 
 ```sh
