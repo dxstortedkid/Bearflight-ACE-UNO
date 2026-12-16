@@ -15,6 +15,8 @@ See the BSP [hardware profile](../libraries/elbear-ace-uno-bsp/docs/hardware.md)
 
 Start with [Development environment](development/environment.md) to install the MIK32 SDK and build the first example.
 
+Use the [firmware architecture roadmap](development/architecture.md) to resume the refactor, review the module boundaries and reproduce the development baseline.
+
 Browse the [original Russian reference notes](reference/) for the board, MIK32 SDK and v4.6 firmware.
 
 Shared board references and project history belong here. Each firmware project keeps its own guide alongside its source: [main application](../firmware/main/) or [component tests](../firmware/component-tests/). Use the [guide template](firmware-template.md) for new projects.
