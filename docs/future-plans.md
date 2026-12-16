@@ -1,5 +1,9 @@
 # Future plans
 
+## Firmware architecture
+
+Follow the [architecture roadmap](development/architecture.md) for the current checkpoint, validation steps and planned module changes. The next task is to measure the refactored build on the board before splitting the GY-91 driver.
+
 ## Component diagnostics
 
 - [ ] Add optional CSV output to the existing module testers.
