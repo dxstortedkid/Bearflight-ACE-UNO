@@ -27,6 +27,27 @@ int main(void)
     assert(rx.fresh);
     ibus_expire(&rx, t + 350);
     assert(!rx.fresh);
+    assert(rx.low[0] == 1000 && rx.high[0] == 1000);
+
+    /* Swap CH3 and CH5 without changing the checksum. */
+    for (unsigned n = 0; n < 2; ++n)
+    {
+        for (unsigned i = 0; i < sizeof(frame); ++i)
+        {
+            unsigned j = i;
+            if (i == 6 || i == 7)
+            {
+                j += 4;
+            }
+            if (i == 10 || i == 11)
+            {
+                j -= 4;
+            }
+            ibus_feed(&rx, frame[n ? i : j], t + 400 + n);
+        }
+        assert(rx.transitions[0] == n && rx.transitions[1] == 0);
+    }
+    assert(rx.low[4] == 1101 && rx.high[4] == 2000);
 
     /* A truncated frame followed immediately by a good one must recover. */
     for (unsigned n = 2; n < sizeof(frame); ++n)

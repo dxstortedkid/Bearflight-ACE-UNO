@@ -66,7 +66,20 @@ bool ibus_feed(ibus_t *rx, uint8_t byte, uint32_t now_ms)
     rx->used = 0;
     for (unsigned i = 0; i < IBUS_CHANNELS; ++i)
     {
-        rx->channel[i] = le16(rx->frame + 2 + i * 2);
+        uint16_t value = le16(rx->frame + 2 + i * 2);
+        if (rx->fresh && (i == 4 || i == 5) && (rx->channel[i] >= 1500) != (value >= 1500))
+        {
+            ++rx->transitions[i - 4];
+        }
+        rx->channel[i] = value;
+        if (!rx->valid || value < rx->low[i])
+        {
+            rx->low[i] = value;
+        }
+        if (!rx->valid || value > rx->high[i])
+        {
+            rx->high[i] = value;
+        }
     }
     ++rx->valid;
     rx->last_ms = now_ms;

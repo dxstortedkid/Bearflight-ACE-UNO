@@ -2,7 +2,7 @@
 
 | Module | Standalone tester | Status |
 | --- | --- | --- |
-| [FlySky i-BUS](ibus/) | Receive-only channel monitor and frame statistics | Parser and onboard console verified; live receiver pending |
+| [FlySky i-BUS](ibus/) | Channel ranges, switch transitions, RSSI and UART diagnostics | Tested with FS-i6 and FS-A8S |
 | [ESC / DShot300](esc-dshot/) | Single-channel frame preview and timed bench pulse | Preview verified on board; physical output unverified |
 | [GY-91](gy91/) | SPI identification, raw and converted measurements, live stream and gyro zero offsets | Tested on Elbear ACE UNO rev. 1.1.0 |
 
