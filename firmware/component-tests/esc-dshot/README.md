@@ -1,6 +1,6 @@
 # ESC / DShot300 bench tester
 
-Standalone Elbear ACE UNO rev. 1.1.0 project based on Bearflight v4.6. The default **preview** build displays planned frames and exercises the console without configuring motor outputs. The **bench** build drives real ESCs. It has not been validated with an ESC or oscilloscope.
+Standalone Elbear ACE UNO rev. 1.1.0 project based on Bearflight v4.6. The default **preview** build displays planned frames and exercises the console without configuring motor outputs. The **bench** build drives real ESCs. The user reported successful bench operation. No oscilloscope capture was recorded.
 
 ## Build
 
@@ -50,6 +50,32 @@ The level is the v4.6 microsecond-equivalent input, not a PWM signal, RPM or mea
 **Remove all propellers and secure the motors before powering an ESC.** Check the `bench` waveform with the ESC disconnected first. The ESC and board need a common signal ground. A valid clock or planned frame does not confirm reception.
 
 The transmitter reuses the v4.6 SRAM delay loops for nominal 32 MHz OSC32M and 500 Hz frame refresh. It requires undivided AHB and APB_P. Verify pulse widths after toolchain or clock changes. The test only sends unidirectional DShot300; it has no RC, IMU, mixer, RPM feedback or PWM dependency.
+
+## Bench findings and troubleshooting
+
+### No idle frames before the first test
+
+The original `bench` build initialized the outputs only when a test started. An ESC powered after the board could therefore see no STOP frames while the console was idle. This was a firmware behavior; the ESC's internal state was not measured.
+
+Commit `4882ecf` moved initialization to startup and added periodic idle STOP frames while the clock check passes. The bench console on Elbear ACE UNO rev. 1.1.0 subsequently reported:
+
+```text
+BENCH OSC32M OK | None | 1065 us | planned: 0000 0000 0000 0000
+Idle STOP frames: 0000000953
+```
+
+To check for a regression, leave the selection at `None` and request `i` twice a few seconds apart. In `BENCH`, the counter should advance. The preset `1065 us` is displayed even with all four frames at zero. The count records firmware submissions, not successful reception or uninterrupted timing.
+
+### Other possible faults and misleading results
+
+These checks distinguish console behavior from physical output. They are not additional failures observed during the bench run.
+
+| Symptom | Explanation and next check |
+| --- | --- |
+| Planned frames appear but no signal is measured | Check the `i` banner first. `PREVIEW` deliberately leaves outputs unconfigured. |
+| `CLOCK FAULT` or `STOP: clock/timing fault` | Check the clock source and bus dividers. A missed timing deadline can also stop a test. Repeat in preview and check for added blocking work in the timed loop. |
+| `BEEP sent` but no tone | The tester receives no acknowledgement. Check the selected channel and ESC beacon support before interpreting silence as a failed transfer. |
+| Idle frame count increases but spacing looks uneven | Serial reports can interrupt the idle loop. Compare traces with and without console traffic, with the ESC disconnected. Check pulse widths separately after clock or compiler changes. |
 
 ## Verification
 

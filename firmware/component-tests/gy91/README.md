@@ -63,6 +63,36 @@ Both `r` and `s` show raw counts and converted readings from the same samples.
 
 The tester does not calibrate the accelerometer or read a magnetometer.
 
+## Bench findings and troubleshooting
+
+### Stationary gyro readings were not zero
+
+On Elbear ACE UNO rev. 1.1.0, the GY-91 reported `0x70` (MPU-6500) and `0x58` (BMP280). The gyro showed a small zero-rate offset. The sample above illustrates the correction on the same reading, in raw counts:
+
+| Axis | Raw | Estimated bias | Corrected |
+| --- | ---: | ---: | ---: |
+| X | 13 | 9 | 4 |
+| Y | -18 | -19 | 1 |
+| Z | 3 | -1 | 4 |
+
+The largest offset was on Y: -19 counts, about -1.16 °/s. A constant offset accumulates into angle error if integrated. Press `c` with the board still, then inspect several `r` readings. Expect small fluctuations around zero. One sample demonstrates subtraction but cannot establish long-term drift. Repeat the check after a reset or `p`; both clear the offsets.
+
+### Interpreting the readings
+
+- The stationary Z reading was 4378 counts (1.069 g). Gravity contributes to the reading, and orientation changes its distribution across axes. Gyro zeroing does not correct accelerometer scale or offset. Compare readings in multiple known orientations before diagnosing an axis error.
+- The BMP280 reported 27.07 °C and 101429 Pa. Compare pressure with a local absolute-pressure reference, not a weather report adjusted to sea level. The temperature reading comes from the chip itself.
+
+### Other possible faults
+
+These are diagnostic checks, not failures recorded in the sample above.
+
+| Symptom | Possible cause and next check |
+| --- | --- |
+| Only one chip is unavailable | Check that chip's select line (D4 for MPU, D8 for barometer). Press `p` to repeat setup; `i` only prints the previous result. |
+| Both chips are unavailable | Check shared power, ground, SPI wiring and mode 3 before replacing either chip. |
+| `BARO compensation unavailable` | Raw data alone is insufficient. Repeat `p` to reload calibration coefficients, then `r` to check converted readings. |
+| Calibration fails or leaves a persistent rate | Movement or invalid samples can spoil the estimate. Follow the zero check below and compare raw and corrected readings. |
+
 ## Gyro zero check
 
 Leave the module still, press `c` and wait for `Gyro bias`. The tester averages 256 samples over about one second. It rejects invalid frames, excessive variation or large rates, keeping any previous offsets on failure. Slow steady motion can still bias the result. `GYR corrected` subtracts the offsets without changing `GYR raw`. Offsets are held in RAM only and cleared by `p` or reset.
