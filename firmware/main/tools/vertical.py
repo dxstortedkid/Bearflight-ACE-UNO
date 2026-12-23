@@ -13,7 +13,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 FRAME = struct.Struct("<2sBBII9iHH")
-NAMES = ("barometer", "baseline", "direct", "soft", "soft-direct")
+NAMES = ("barometer", "baseline", "direct", "soft", "soft-direct", "kalman")
 
 
 def frames(port):

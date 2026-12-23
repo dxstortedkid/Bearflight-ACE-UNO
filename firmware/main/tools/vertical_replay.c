@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Read BFV1 on stdin. Verify the original estimator before scoring alternatives. */
 #include "vertical/record.h"
+#include "kalman.h"
 #include <stdio.h>
 
 #if __BYTE_ORDER__ != __ORDER_LITTLE_ENDIAN__
@@ -26,6 +27,7 @@ static int fail(unsigned n, const char *why)
 int main(void)
 {
     Vertical states[COUNT + 1] = {0};
+    Kalman kalman = {0};
     VerticalRecord r;
     unsigned n = 0, previous = 0, peak = 0, min_dt = UINT32_MAX, max_dt = 0, baro = 0;
     unsigned next_baro = 0;
@@ -80,6 +82,7 @@ int main(void)
             return fail(n, "board and replay disagree");
         if (!states[0].valid && baro)
             return fail(n, "estimate lost after initialization");
+        kalman_step(&kalman, states[0].accel_cms2 / 65536., fresh, r.baro_cm);
         if (fresh)
         {
             printf("%u %d %d %d", n, r.baro_cm, r.baro_cms, states[0].accel_cms2);
@@ -89,7 +92,7 @@ int main(void)
                     return fail(n, "invalid candidate");
                 printf(" %d %d", states[j].height_cm, states[j].speed_cms);
             }
-            putchar('\n');
+            printf(" %.0f %.0f\n", kalman.x[0] * 65536., kalman.x[1] * 65536.);
         }
         ++n;
     }

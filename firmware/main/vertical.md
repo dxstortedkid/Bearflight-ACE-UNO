@@ -140,12 +140,25 @@ On Elbear ACE UNO rev. 1.1.0, D4/D8, the image used 6,148 B RAM and 9,320 B flas
 | First / direct | 41.94 | −46.17 | −4.22 | 9.94 | 3.10 |
 | First / soft | 36.59 | −41.15 | −4.55 | 10.09 | 2.21 |
 | First / soft-direct | 40.22 | −44.14 | −3.93 | 9.29 | 1.83 |
+| First / kalman | 42.27 | −46.25 | −3.97 | 10.41 | 3.97 |
 | Repeat / barometer | 24.42 | −61.07 | −36.65 | 7.53 | 7.41 |
 | Repeat / baseline | 23.10 | −61.60 | −38.50 | 9.88 | 4.06 |
 | Repeat / direct | 24.60 | −61.68 | −37.08 | 7.82 | 2.82 |
 | Repeat / soft | 22.14 | −62.72 | −40.58 | 8.44 | 1.75 |
 | Repeat / soft-direct | 23.91 | −62.50 | −38.58 | 7.23 | 1.36 |
+| Repeat / kalman | 24.81 | −61.92 | −37.11 | 8.12 | 3.73 |
 
 The same window rule was used on both runs. `soft-direct` reduced stationary variation but showed higher speed RMS in the first two seconds after the descent burst: 13.50 vs 13.11 cm/s on the first run, 5.46 vs 3.74 cm/s on the repeat. Burst end is a motion proxy. The repeat's 36.65 cm barometer floor shift makes the absolute step unreliable. No coefficient change was promoted. An independent pressure or distance reference is needed to distinguish drift, air movement and estimator error.
+
+### Three-state Kalman comparison
+
+The [host-only Kalman filter](tools/kalman.h) uses the same projected acceleration at 500 Hz and direct height observations at 50 Hz. It estimates height, speed and acceleration bias in double precision. Initial variances are 100, 25 and 9 in squared cm-based units. Trial assumptions: independent acceleration noise of 30 cm/s² per tick, bias random walk of 0.1 cm/s² per √s and height noise of 10 cm per read. Filtering and repeated BMP conversions violate independence. These are comparison parameters; the reported covariance is uncalibrated.
+
+The second descent had a speed RMS of 8.44 cm/s in the next 2 s (baseline 3.74). The second floor shift remained −37.11 cm. Keep the hardware gains unchanged. [Synthetic tests](tests/kalman.c) cover constant acceleration, constant velocity, stationary bias and covariance symmetry. Zero acceleration alone cannot justify forcing velocity to zero during a transfer.
+
+```sh
+cc -std=c11 -O2 -Wall -Wextra -Werror tests/kalman.c -lm -o /tmp/bearflight-kalman
+/tmp/bearflight-kalman
+```
 
 License: GPL-3.0-only · Author: dxstortedkid
