@@ -140,6 +140,22 @@ The pressure filter carries fractional changes between polls. Vertical speed now
 
 The final `mik32v2-calibrated` image (10,544 B RAM, 18,016 B flash) ran 15,098 disarmed ticks with telemetry, `RC=OFF`, 186/208/665 µs work min/mean/max, 1998–2002 µs period and zero late ticks, overruns or SPI errors. After `z`, 151 telemetry heights ranged from −30 to +3 cm (standard deviation 6.63 cm) in this separate run. Recalibration succeeded. Recheck UART1 timing under live i-BUS traffic before flight.
 
+### 40 cm chair test
+
+On 2026-12-23, `01ab271` (`mik32v2-calibrated`, D4/D8, `RC=OFF`, `DISARMED`) recorded a floor → chair → floor transfer. The seat was measured at 40 cm above the floor. The console stayed open for both moves. `z` was sent once at the start. The plot shows 510 subsequent 5 Hz height reports. Times are host timestamps relative to opening the port. Stationary windows exclude both transfers and the initial settling periods.
+
+![Barometric height during the chair test](../../docs/assets/bmp280-chair.svg)
+
+| Surface | Window (s) | Reports | Mean height (cm) | Standard deviation (cm) |
+| --- | ---: | ---: | ---: | ---: |
+| Floor | 6–44 | 190 | 11.4 | 7.0 |
+| Chair | 49–82 | 165 | 72.3 | 6.2 |
+| Floor | 88–107.4 | 97 | 38.6 | 4.1 |
+
+The measured changes were +60.9 and −33.7 cm. The two floor means differed by 27.2 cm (about 3.2 Pa, versus 4.7 Pa for a 40 cm step). Linear interpolation between the floor means at the chair window midpoint estimates a 45.8 cm rise. This estimate assumes linear baseline drift; the cause and trajectory of the drift are unknown. No scale adjustment was made.
+
+The software pressure filter alone reaches 90% of an ideal step after 36 updates (0.72 s at 50 Hz). Manual motion, sensor filtering and polling are additional factors. Without a synchronized height reference, this run cannot isolate latency or overshoot. Repeat with shorter alternating holds and a reference for the start and end of motion before tuning.
+
 ## Hardware boundary
 
 Build the flight application from the monorepo. PlatformIO includes the [Elbear BSP](../../libraries/elbear-ace-uno-bsp/) directly. The flight drivers still use direct register access. Board startup uses the BSP's nominal clock frequency and checks pin assignments at compile time.
