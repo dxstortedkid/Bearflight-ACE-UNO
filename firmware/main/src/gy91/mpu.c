@@ -156,7 +156,7 @@ RAM_FUNC bool mpu_update(GY91_t *st, const uint8_t rx[15])
         st->raw_acc[i] = a[i];
         st->raw_gyr[i] = g[i];
         q16_t gi = (q16_t)(g[i] - st->gyro_bias[i]) * GYRO_LSB_Q16;
-        q16_t ai = ((q16_t)a[i]) * ACCEL_Q16_MULT;
+        q16_t ai = accel_correct(&st->accel, i, a[i]);
         st->gyr_dps[i] += q16_mul(IMU_LPF_ALPHA_Q16, gi - st->gyr_dps[i]);
         st->acc_g[i] += q16_mul(IMU_LPF_ALPHA_Q16, ai - st->acc_g[i]);
     }

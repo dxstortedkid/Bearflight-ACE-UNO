@@ -42,6 +42,15 @@ bool gy91_init(GY91_t *st)
     for (uint32_t i = 0U; i < sizeof(*st); i++)
         z[i] = 0U;
 
+#if GY91_BENCH_PROFILE
+#if CFG_IMU_FLIP_180 || CFG_IMU_YAW_ROT_DEG
+#error "The bench profile requires the original sensor orientation"
+#endif
+    /* Six-position MPU-6500 bench capture, 2026-12-23. */
+    st->accel = (AccelProfile){{361, 5, 4008}, {65382, 65292, 65007}};
+#else
+    st->accel = (AccelProfile){{0}, {Q16_ONE, Q16_ONE, Q16_ONE}};
+#endif
     gy91_bus_init();
     delay_us(10000U);
 

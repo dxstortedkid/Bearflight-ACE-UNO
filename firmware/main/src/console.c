@@ -31,7 +31,100 @@ void console_startup(App *app, bool external_clock)
     uart_puts(esc_proto_name(app->esc.protocol));
     uart_puts(rc_enabled() ? " | RC=iBUS(D7)\n" : " | RC=OFF (stub)\n");
     print_mapping(app);
+#if GY91_BENCH_PROFILE
+    uart_puts("ACC=bench profile\n");
+#endif
     uart_puts("Press [?] for commands/flags.\n");
+}
+
+static void print_axes(const char *label, const int32_t values[3])
+{
+    uart_puts(label);
+    for (unsigned i = 0; i < 3; ++i)
+    {
+        uart_putc(' ');
+        uart_put_int(values[i]);
+    }
+    uart_putc('\n');
+}
+
+void console_accel_step(App *app, bool valid)
+{
+    AccelCapture *c = &app->capture;
+    const GY91_t *imu = &app->imu;
+    if (!valid || app->fsm.state != FSM_DISARMED)
+    {
+        c->remaining = 0;
+        uart_puts("[ACC] Interrupted\n");
+        return;
+    }
+    int result = accel_sample(c, imu->raw_acc, imu->raw_gyr, imu->gyro_bias);
+    if (result == ACC_WAIT)
+        return;
+    if (result == ACC_RETRY)
+        uart_puts("[ACC] Check alignment and hold still; retry a\n");
+    else if (result == ACC_DUPLICATE)
+        uart_puts("[ACC] Duplicate\n");
+    else
+    {
+        uart_puts("[ACC] Accepted ");
+        uart_putc(result & 1 ? '-' : '+');
+        uart_putc("XYZ"[result / 2]);
+        uart_putc('\n');
+    }
+    if (c->mask == 0x3f)
+        uart_puts("[ACC] Level and hold still: y apply in RAM, x discard\n");
+    else
+    {
+        uart_puts("[ACC] Missing:");
+        for (unsigned i = 0; i < 6; ++i)
+            if (!(c->mask & (1U << i)))
+            {
+                uart_putc(' ');
+                uart_putc(i & 1 ? '-' : '+');
+                uart_putc("XYZ"[i / 2]);
+            }
+        uart_putc('\n');
+    }
+}
+
+static void accel_command(App *app, char key)
+{
+    if (rc_enabled() || app->fsm.state != FSM_DISARMED)
+        return;
+    AccelCapture *c = &app->capture;
+    if (key == 'x')
+    {
+        *c = (AccelCapture){0};
+        uart_puts("[ACC] Pending measurements cleared\n");
+    }
+    else if (key == 'v')
+    {
+        print_axes("[ACC] offset Q16", app->imu.accel.offset);
+        print_axes("[ACC] gain Q16", app->imu.accel.gain);
+        print_axes("[ACC] filtered g Q16", app->imu.acc_g);
+    }
+    else if (key == 'a' && !c->remaining && c->mask != 0x3f)
+    {
+        accel_begin(c);
+        uart_puts("[ACC] Hold still\n");
+    }
+    else if (key == 'y')
+    {
+        AccelProfile next;
+        if (!accel_fit(c, &next))
+        {
+            uart_puts("[ACC] Incomplete or invalid fit; x to restart\n");
+            return;
+        }
+        if (fsm_request_cal(&app->fsm))
+        {
+            app->imu.accel = next;
+            *c = (AccelCapture){0};
+            gy91_cal_start(&app->imu);
+            uart_puts("[ACC] Applied in RAM; recalibrating gyro\n");
+        }
+    }
 }
 
 RAM_FUNC void console_handle(App *app, char key)
@@ -49,9 +142,17 @@ RAM_FUNC void console_handle(App *app, char key)
         rc_poll(&app->rc);
         uart_puts(" c calibrate | z zero yaw/altitude | ? help\n");
         uart_puts(" p timing report | s pause/resume telemetry\n");
+        if (!rc_enabled())
+            uart_puts(" ACC: a capture face | x discard pending | y apply | v values\n");
         rc_poll(&app->rc);
         uart_puts(" PRE: 01=IMU 02=RC 04=THR 08=TILT 10=GYRO 20=SW\n");
         uart_puts(" FLT: 01=IMU 02=RC 04=CRASH 08=ESTOP 10=STATE\n");
+        break;
+    case 'a':
+    case 'x':
+    case 'y':
+    case 'v':
+        accel_command(app, key);
         break;
     case 'p':
         if (!fsm_is_armed(&app->fsm))
@@ -77,6 +178,7 @@ RAM_FUNC void console_handle(App *app, char key)
     case 'c':
         if (fsm_request_cal(&app->fsm))
         {
+            app->capture.remaining = 0;
             gy91_cal_start(&app->imu);
             uart_puts("\n[GY91] Calibration started\n");
         }

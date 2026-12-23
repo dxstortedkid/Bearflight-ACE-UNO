@@ -97,7 +97,7 @@ RAM_FUNC bool calibration_sample(GY91_t *st, bool bus_ok, const uint8_t rx[15])
     {
         st->gyro_bias[k] = s_cal.sg[k] >> 8;
         st->gyr_dps[k] = 0;
-        st->acc_g[k] = (q16_t)(s_cal.sa[k] >> 8) * ACCEL_Q16_MULT;
+        st->acc_g[k] = accel_correct(&st->accel, k, s_cal.sa[k] >> 8);
         st->prev_raw_gyr[k] = s_cal.last_g[k];
     }
     mpu_set_reference(st);

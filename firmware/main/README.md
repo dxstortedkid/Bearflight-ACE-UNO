@@ -9,6 +9,7 @@ Run one command from `firmware/main`. Each image has its own entry point or comp
 | Image | Build command | Boot message |
 | --- | --- | --- |
 | Receiver-free diagnostics (default) | `pio run` | `[BOOT] Bearflight RC OFF` |
+| Receiver-free, measured MPU-6500 profile | `pio run -e mik32v2-calibrated` | `ACC=bench profile` |
 | Flight with i-BUS on D7 | `pio run -e mik32v2-ibus` | `[BOOT] Bearflight FLIGHT` |
 | ESC preview (no motor outputs) | `pio run -d ../component-tests/esc-dshot -e preview` | `[BOOT] Bearflight ESC PREVIEW` |
 | ESC bench | `pio run -d ../component-tests/esc-dshot -e bench` | `[BOOT] Bearflight ESC BENCH` |
@@ -88,6 +89,28 @@ On the same D4/D8 setup in `DISARMED` with `RC=OFF`, the default image used 9,38
 | Paused | 166 / 184 / 225 | 166 / 185 / 227 |
 
 The alternative D8-only MPU configuration and i-BUS image were build-tested only.
+
+## Six-position accelerometer calibration
+
+Disconnect ESCs, the propulsion battery and receiver. Use the default build for a new module. The `mik32v2-calibrated` image starts with the [measured bench profile](../component-tests/gy91/README.md#six-position-accelerometer-profile) for one MPU-6500 in its original mounting orientation. The default and i-BUS images start with zero offset and unit gain.
+
+The following keys work only with `RC=OFF` in `DISARMED` at 115200 baud. Keep the port open: opening it can reset the board.
+
+1. Press `a` with one axis vertical and the module stationary. Wait for `Accepted` and the list of missing faces. Each window uses 160 consecutive IMU updates (about 320 ms).
+2. Repeat in any order for ±X, ±Y and ±Z. Movement, excessive tilt or a failed read rejects the current window. Duplicate faces preserve the first reading. Press `x` to discard all pending readings without changing the active profile.
+3. Return to level, hold still and press `y`. A complete, plausible fit replaces the active profile in RAM and starts normal gyro and reference calibration. If the fit fails, press `x` and repeat. Reset restores the compiled profile. No flash writes occur.
+4. Press `v` to inspect active offsets (g), gains and filtered acceleration (g). Divide each signed Q16.16 value by 65536. `c` repeats gyro and reference calibration while keeping the active accelerometer profile.
+
+The correction is `(raw / 4096 − offset) × gain` in board axes, after mounting rotation and before low-pass filtering. The initial attitude uses the same correction. The fit assumes independent axes. A tilted support or slow motion can bias the result even if the window passes.
+
+```sh
+cc -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/accel.c src/gy91/accel.c -o /tmp/bearflight-accel
+/tmp/bearflight-accel
+```
+
+The host test synthesizes samples preserving the measured primary-axis sums. A separate console replay of the original 960 readings accepted all six faces and applied the fit. Q16.16 truncation changed the Y gain by one unit versus the rounded bench profile. The default GY-91 replay digest remained unchanged.
+
+On 2026-12-23 the calibrated D4/D8 image used 9,836 B RAM and 17,252 B flash. The board accepted +Z, rejected a duplicate and an incomplete fit, cleared pending measurements and retained the compiled profile through `c`. A filtered Z reading after `c` was 65530/65536 g. With telemetry enabled, 7,503 disarmed ticks took 187/199/559 µs min/mean/max, period 1998–2002 µs, with zero late ticks, overruns or SPI errors. Full six-face UART application was tested on the host only.
 
 ## Hardware boundary
 

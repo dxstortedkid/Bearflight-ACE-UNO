@@ -4,7 +4,7 @@
 
 The [development branch](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/refactor/app/firmware/main) contains the application refactor. The [v4.6 tag](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/v4.6/firmware/main) preserves the flight-tested original. The refactor has a receiver-free bench baseline only.
 
-**Next task:** check the accelerometer in six orientations and compare integer BMP280 compensation against reference values over a wider range. Keep numerical corrections separate from the [completed driver split and replay](../../firmware/main/README.md#gy-91-driver-and-replay). Repeat timing measurements with `mik32v2-ibus` once replacement hardware is available.
+**Next task:** compare integer BMP280 compensation against reference values over a wider range. The [six-position accelerometer calibration](../../firmware/main/README.md#six-position-accelerometer-calibration) supports RAM updates in receiver-free diagnostics. Persistent storage and a full on-board UART calibration run remain pending. Repeat timing measurements with `mik32v2-ibus` once replacement hardware is available.
 
 ### Completed checkpoints
 

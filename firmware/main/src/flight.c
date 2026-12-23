@@ -35,7 +35,11 @@ static RAM_FUNC void update_inputs(App *app)
     if (app->fsm.state == FSM_CALIBRATING)
         (void)gy91_cal_step_500hz(&app->imu);
     else if (app->fsm.state != FSM_ERROR)
-        gy91_update_imu_500hz(&app->imu);
+    {
+        bool valid = gy91_update_imu_500hz(&app->imu);
+        if (app->capture.remaining)
+            console_accel_step(app, valid);
+    }
 
     rc_poll(&app->rc);
     rc_update_500hz(&app->rc, time_us());

@@ -7,8 +7,10 @@
 
 #include <stdbool.h>
 #include "q16.h"
+#include "accel.h"
 
 typedef struct {
+    AccelProfile accel;
     int16_t  raw_acc[3];
     int16_t  raw_gyr[3];
     int32_t  gyro_bias[3];

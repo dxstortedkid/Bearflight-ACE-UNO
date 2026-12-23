@@ -3,9 +3,6 @@
 #include "gy91.h"
 #include "tune_cfg.h"
 
-/* ±8 g: 4096 counts/g, or 16 Q16.16 units per count. */
-#define ACCEL_Q16_MULT 16L
-
 /* SPI sample buffers include the byte clocked in during the register address. */
 RAM_FUNC void mpu_decode(const uint8_t rx[15], int16_t acc[3], int16_t gyro[3]);
 RAM_FUNC void apply_board_rot(int16_t v[3]);

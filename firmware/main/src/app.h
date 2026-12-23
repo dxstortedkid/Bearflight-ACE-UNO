@@ -19,6 +19,7 @@ typedef struct
 typedef struct
 {
     GY91_t imu;
+    AccelCapture capture;
     RC_t rc;
     FSM_t fsm;
     Ctrl_t ctrl;
@@ -30,6 +31,7 @@ typedef struct
 
 void console_startup(App *app, bool external_clock);
 RAM_FUNC void console_handle(App *app, char key);
+void console_accel_step(App *app, bool valid);
 RAM_FUNC void telemetry_print(App *app);
 void profile_print(const App *app);
 RAM_FUNC void flight_run(App *app);
