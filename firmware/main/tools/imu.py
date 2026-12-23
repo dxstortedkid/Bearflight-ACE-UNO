@@ -7,6 +7,8 @@ import math
 from pathlib import Path
 import statistics as st
 import struct
+import subprocess
+import tempfile
 import time
 
 HZ = 500
@@ -70,6 +72,7 @@ def summarize(stream):
     """Keep one-second means, the startup calibration and raw motion bounds."""
     seconds, block, windows = [], [], []
     low, high = [32767] * 6, [-32768] * 6
+    local_span = [0] * 6
     fastest, slowest = 2**32, 0
     previous = None
     for _, frame in samples(stream):
@@ -88,13 +91,16 @@ def summarize(stream):
             windows.append(average(block)[4:])
         if len(block) == HZ:
             seconds.append(average(block))
+            for i, axis in enumerate(zip(*(r[:3] + r[4:] for r in block))):
+                local_span[i] = max(local_span[i], max(axis) - min(axis))
             block.clear()
     if block or not seconds:
         raise ValueError("Use a whole number of seconds")
     print(f"{n+1} ticks, period {fastest}..{slowest} us, peak {frame[9]} us")
     spans = [hi - lo for hi, lo in zip(high, low)]
     print("Raw peak-to-peak counts AX AY AZ GX GY GZ:", *spans)
-    if max(spans[:3]) > 128 or max(spans[3:]) > 50:
+    print("Maximum within one second:", *local_span)
+    if max(local_span[:3]) > 128 or max(local_span[3:]) > 50:
         print("WARNING: check for motion before interpreting stationary bias")
     return seconds, windows
 
@@ -116,6 +122,11 @@ def analyze(seconds, windows):
     print(f"First vs last {width} s: temperature change {delta[3] / TEMP:+.3f} C")
     print("Accel change (mg):", vector(delta[:3], ACCEL / 1000))
     print("Gyro change (deg/s):", vector(delta[4:], GYRO))
+    if n >= 30:
+        t = [r[3] for r in seconds]
+        z = [r[2] for r in seconds]
+        if min(t) != max(t) and min(z) != max(z):
+            print(f"One-second temperature vs accel Z correlation: {st.correlation(t, z):+.4f}")
     for label, offsets in (("current", map(math.floor, bias)), ("fractional", bias)):
         residual = [v - b for v, b in zip(last[4:], offsets)]
         print(f"Final gyro residual ({label}, deg/s):", vector(residual, GYRO))
@@ -136,11 +147,31 @@ def analyze(seconds, windows):
     return delta
 
 
+def attitude(path):
+    root = Path(__file__).resolve().parents[1]
+    with tempfile.TemporaryDirectory() as tmp:
+        exe = Path(tmp) / "attitude"
+        subprocess.run(["cc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-Iinclude",
+                        "-Isrc", "tools/attitude.c", "src/gy91/mpu.c", "src/rc_stub.c",
+                        "src/vertical/mahony.c", "-lm", "-o", exe], cwd=root, check=True)
+        with path.open("rb") as source:
+            bursts = b"".join(struct.pack(">7h", *f[2:9]) for _, f in samples(source))
+        output = subprocess.check_output([exe], input=bursts)
+    rows = [list(map(float, line.split())) for line in output.splitlines()]
+    print("Final degrees: complementary R P Y | Mahony R P Y")
+    print(vector(rows[-1][1:4]), "|", vector(rows[-1][4:]))
+    if len(rows) > 30:
+        print("Roll/pitch SD from 1 Hz snapshots after 30 s, degrees:")
+        for label, col in (("complementary", 1), ("Mahony", 4)):
+            print(label, vector(st.pstdev(r[j] for r in rows[30:]) for j in (col, col + 1)))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("file", type=Path)
     parser.add_argument("--capture", metavar="PORT")
     parser.add_argument("--seconds", type=int, default=600)
+    parser.add_argument("--attitude", action="store_true", help="compare filters for the bench MPU")
     args = parser.parse_args()
     if args.seconds < 2:
         parser.error("Use at least two seconds")
@@ -149,5 +180,7 @@ if __name__ == "__main__":
             capture(args.file, args.capture, args.seconds)
         with args.file.open("rb") as source:
             analyze(*summarize(source))
-    except (OSError, ValueError, RuntimeError) as error:
+        if args.attitude:
+            attitude(args.file)
+    except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"{error}\n")

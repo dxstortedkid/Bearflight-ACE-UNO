@@ -6,6 +6,9 @@
 #include "../hal/timebase.h"
 #include "uart.h"
 #include <stddef.h>
+#if IMU_MAHONY_TIMING
+#include "mahony.h"
+#endif
 
 /* BFI1: sensor axes, no calibration, mounting rotation or software filtering. */
 typedef struct
@@ -29,6 +32,11 @@ int main(void)
         uart_flush();
         return 1;
     }
+#if IMU_MAHONY_TIMING
+    Mahony attitude;
+    mahony_reset(&attitude);
+    uart_puts("\n[MAHONY TIMING]\n");
+#endif
     uart_puts("\n[BFI1]\n");
     uart_flush();
     uint32_t deadline = time_us();
@@ -46,6 +54,18 @@ int main(void)
         frame.temp = (int16_t)(((uint16_t)rx[7] << 8) | rx[8]);
         if (!ok || imu_frame_is_bus_dead(frame.acc, frame.gyro))
             faults |= 1;
+#if IMU_MAHONY_TIMING
+        /* Time the full recorder tick with both normalization paths active.
+         * Use uncalibrated inputs only for this execution-time measurement. */
+        q16_t acc[3], gyro[3];
+        for (unsigned i = 0; i < 3; ++i)
+        {
+            acc[i] = frame.acc[i] * 16;
+            gyro[i] = frame.gyro[i] * 3996;
+        }
+        if (!mahony_update(&attitude, acc, gyro))
+            faults |= 4;
+#endif
         frame.faults = faults;
         frame.crc = crc16_ccitt_false(&frame, offsetof(ImuFrame, crc));
         const uint8_t *bytes = (const uint8_t *)&frame;

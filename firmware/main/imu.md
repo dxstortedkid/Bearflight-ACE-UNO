@@ -38,7 +38,52 @@ Compare first and last 30 s means at fixed orientation. Axis changes include any
 
 For longer traces each group uses 30 separate 256-sample calibrations starting one second apart. Score each against the same final 30 s gyro mean using the Euclidean norm of the three rate errors. The median reduces sensitivity to a single noisy calibration. These are windows from one warm-up, not independent power cycles.
 
+## Fixed stand, 2026-12-23
+
+The board was unpowered for a little over three minutes between the warm check and startup run. This was a partial cool-down. The 8 s warm check captured 4,000 frames. The 600 s startup run captured 300,000 frames at 1994–2000 µs intervals, with 190 µs peak reported work. Neither run showed a dropped frame, CRC mismatch, late tick or MPU fault. The recorder used 5,220 B RAM and 7,912 B flash.
+
+![MPU-6500 temperature, Z acceleration and X angular rate over ten minutes](../../docs/assets/mpu6500-warmup.svg)
+
+Last 30 s mean minus first 30 s mean: **+1.184 °C** on the sensor, acceleration **−1.136 / +0.808 / −15.651 mg** and gyro **+0.05235 / −0.01470 / +0.00133 °/s** (X/Y/Z). The change on Z alone corresponds to about 15.35 cm/s². Temperature and Z acceleration had Pearson r = −0.9898 across 600 one-second means. Time and temperature changed together. Repeat after a longer cool-down before fitting a temperature correction.
+
+Applying the individual accelerometer profile to each 30 s mean vector on the host gave these deviations of its magnitude from 1 g:
+
+| Start (s) | 0 | 30 | 60 | 120 | 180 | 300 | 570 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Deviation (mg) | +16.05 | +10.36 | +7.28 | +4.51 | +2.89 | +1.59 | +0.59 |
+
+The first gyro calibration mean was +9.75391 / −20.94531 / −3.87109 counts. Integer bias was +9 / −21 / −4. The last 30 s residual on X was +0.11897 °/s with this integer bias or +0.07300 °/s with the fractional mean. The group comparison below separates the effect of calibration timing from rounding.
+
+| Calibration starts (s) | Current median error (°/s) | Fractional median error (°/s) |
+| --- | ---: | ---: |
+| 0–29 | 0.07234 | 0.05407 |
+| 30–59 | 0.07234 | 0.04441 |
+| 60–89 | 0.07234 | 0.02921 |
+| 120–149 | 0.07234 | 0.01782 |
+| 300–329 | 0.07234 | 0.01626 |
+
+An unconditional delay alone did not improve the median integer result in these windows. Test fractional calibration across independent starts. For repeatable bench measurements allow several minutes of settling and inspect the norm. No automatic startup delay or thermal correction was added.
+
+## Quaternion comparison
+
+The experimental [Mahony IMU filter](src/vertical/mahony.c) represents a body-to-world quaternion in Q16.16. It starts at identity and expects a near-level start. It uses gravity feedback at 0.85–1.15 g, proportional gain 2/s, integral gain 0.05/s² and a 0.1 rad/s integral limit. A magnitude gate alone cannot detect all translational acceleration. Neither filter has an absolute heading reference.
+
+```sh
+cc -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/mahony.c src/vertical/mahony.c -lm -o /tmp/bearflight-mahony
+/tmp/bearflight-mahony
+python tools/imu.py startup.bin --attitude
+# Optional recorder timing build:
+PLATFORMIO_BUILD_FLAGS=-DIMU_MAHONY_TIMING=1 pio run -e mik32v2-imu
+```
+
+The [host replay](tools/attitude.c) uses the recorded burst, the original sensor orientation, individual bench coefficients, integer startup gyro bias and the application MPU filters. Both algorithms receive the same filtered vectors. Over 570 one-second snapshots after 30 s, roll/pitch SD was 0.02935/0.02073° for the complementary filter and 0.02223/0.02037° for Mahony. Final yaw was +6.21° and +6.17° respectively. This stationary comparison measures variation. It cannot establish attitude accuracy in motion.
+
+On the board the optional timing image ran the quaternion update on scaled, uncalibrated data for 5,000 ticks (1995–2000 µs, no faults). Peak **whole recorder tick** work was 527 µs, including sampling and packet construction. This build used 5,220 B RAM and 9,104 B flash. It sets fault bit 4 if the filter rejects an input. The flight images continue to use the complementary filter.
+
 ## Troubleshooting
+
+- **Observed:** Z spanned 129 counts across ten minutes, tripping an initial motion warning. The largest span within a single second was 57 counts. The tool now reports both and applies the motion warning to local spans. Inspect slow changes separately.
+- **Observed:** rounding each normalized quaternion component down failed the 90° synthetic rotation test. Carrying fractional corrections through subsequent updates passed rotations in both directions, slow rotation, tilt, free fall and bias tests.
 
 - **Possible:** no `[BFI1]` marker. Check the image, port, baud rate and reset. `[ERROR]` indicates the oscillator or MPU check failed. Verify D4 wiring with power removed.
 - **Possible:** gaps, CRC errors, frozen gyro, sensor faults or periods outside 1900–2100 µs. Discard the partial recording. Close competing serial clients and repeat from reset. The parser accepts timestamp rollover.
