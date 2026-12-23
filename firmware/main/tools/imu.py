@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""Capture raw MPU6500 samples from mik32v2-imu and check the BFI1 stream."""
+import argparse
+import binascii
+import math
+from pathlib import Path
+import statistics as st
+import struct
+import time
+
+HZ = 500
+FRAME = struct.Struct("<II7h3H")
+GYRO = 16.4
+ACCEL = 4096
+TEMP = 333.87
+
+
+def samples(stream, count=None):
+    last = None
+    frozen = n = 0
+    while count is None or n < count:
+        data = stream.read(FRAME.size)
+        if not data and count is None:
+            break
+        if len(data) != FRAME.size:
+            raise ValueError(f"Short frame at {n}")
+        frame = FRAME.unpack(data)
+        if binascii.crc_hqx(data[:-2], 0xffff) != frame[-1] or frame[0] != n:
+            raise ValueError(f"CRC or sequence error at {n}")
+        if frame[-2]:
+            raise ValueError(f"Sensor or timing fault at {n}: {frame[-2]}")
+        if last:
+            period = (frame[1] - last[1]) & 0xffffffff
+            if not 1900 <= period <= 2100:
+                raise ValueError(f"Unexpected period at {n}: {period} us")
+            frozen = frozen + 1 if frame[6:9] == last[6:9] else 0
+            if frozen >= 250:
+                raise ValueError(f"Frozen gyro at {n}")
+        last = frame
+        yield data, frame
+        n += 1
+    if not n:
+        raise ValueError("Empty recording")
+
+
+def capture(path, port_name, seconds):
+    import serial
+    with path.open("xb") as out, serial.Serial(port_name, 500000, timeout=2, exclusive=True) as port:
+        deadline = time.monotonic() + 12
+        while time.monotonic() < deadline:
+            line = port.readline(256).strip()
+            if line == b"[BFI1]":
+                break
+            if line.startswith(b"[ERROR]"):
+                raise RuntimeError(line.decode())
+        else:
+            raise RuntimeError("No BFI1 marker. Reset mik32v2-imu with the port open.")
+        for data, frame in samples(port, seconds * HZ):
+            out.write(data)
+            if frame[0] == 0 or (frame[0] + 1) % (60 * HZ) == 0:
+                print(f"Tick {frame[0]}: {frame[2:9]}, peak {frame[9]} us", flush=True)
+
+
+def average(rows):
+    return tuple(st.fmean(axis) for axis in zip(*rows))
+
+
+def summarize(stream):
+    """Keep one-second means, the startup calibration and raw motion bounds."""
+    seconds, block, windows = [], [], []
+    low, high = [32767] * 6, [-32768] * 6
+    fastest, slowest = 2**32, 0
+    previous = None
+    for _, frame in samples(stream):
+        n, timestamp = frame[:2]
+        if previous is not None:
+            dt = (timestamp - previous) & 0xffffffff
+            fastest, slowest = min(fastest, dt), max(slowest, dt)
+        previous = timestamp
+        raw = frame[2:9]
+        for i, v in enumerate(raw[:3] + raw[4:]):
+            low[i], high[i] = min(v, low[i]), max(v, high[i])
+        block.append(raw)
+        if len(block) == 256:
+            if not seconds and any(hi - lo > 250 for hi, lo in zip(high[3:], low[3:])):
+                raise ValueError("First calibration window rejected by gyro spread")
+            windows.append(average(block)[4:])
+        if len(block) == HZ:
+            seconds.append(average(block))
+            block.clear()
+    if block or not seconds:
+        raise ValueError("Use a whole number of seconds")
+    print(f"{n+1} ticks, period {fastest}..{slowest} us, peak {frame[9]} us")
+    spans = [hi - lo for hi, lo in zip(high, low)]
+    print("Raw peak-to-peak counts AX AY AZ GX GY GZ:", *spans)
+    if max(spans[:3]) > 128 or max(spans[3:]) > 50:
+        print("WARNING: check for motion before interpreting stationary bias")
+    return seconds, windows
+
+
+def vector(values, scale=1):
+    return " ".join(f"{v / scale:+.5f}" for v in values)
+
+
+def analyze(seconds, windows):
+    n = len(seconds)
+    width = min(30, n // 2)
+    if not width:
+        raise ValueError("Use at least two seconds")
+    first, last = average(seconds[:width]), average(seconds[-width:])
+    delta = [b - a for a, b in zip(first, last)]
+    bias = windows[0]
+    print("First 256 gyro counts (mean):", vector(bias))
+    print("Firmware integer bias:", *map(math.floor, bias))
+    print(f"First vs last {width} s: temperature change {delta[3] / TEMP:+.3f} C")
+    print("Accel change (mg):", vector(delta[:3], ACCEL / 1000))
+    print("Gyro change (deg/s):", vector(delta[4:], GYRO))
+    for label, offsets in (("current", map(math.floor, bias)), ("fractional", bias)):
+        residual = [v - b for v, b in zip(last[4:], offsets)]
+        print(f"Final gyro residual ({label}, deg/s):", vector(residual, GYRO))
+    print("Start s | mean temperature code | mean gyro counts | mean accel counts")
+    for i in range(0, n, 60):
+        row = average(seconds[i:i + 60])
+        print(f"{i:7d} | {row[3]:.2f} | {vector(row[4:])} | {vector(row[:3])}")
+    if n >= 90:
+        # Compare disjoint 256-sample windows against the same held-out end.
+        print("Calibration starts (s) | median vector error vs final 30 s (deg/s)")
+        for i in (0, 30, 60, 120, 300):
+            if i + 30 > n - width:
+                continue
+            trials = windows[i:i + 30]
+            for label, fn in (("current", math.floor), ("fractional", float)):
+                errors = [math.dist(list(map(fn, b)), last[4:]) / GYRO for b in trials]
+                print(f"{i:3d}..{i+29:3d} {label:10s} {st.median(errors):.5f}")
+    return delta
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("file", type=Path)
+    parser.add_argument("--capture", metavar="PORT")
+    parser.add_argument("--seconds", type=int, default=600)
+    args = parser.parse_args()
+    if args.seconds < 2:
+        parser.error("Use at least two seconds")
+    try:
+        if args.capture:
+            capture(args.file, args.capture, args.seconds)
+        with args.file.open("rb") as source:
+            analyze(*summarize(source))
+    except (OSError, ValueError, RuntimeError) as error:
+        parser.exit(1, f"{error}\n")

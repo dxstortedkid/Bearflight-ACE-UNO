@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #pragma once
 #include "vertical.h"
+#include "crc16.h"
 #include <stddef.h>
 
 enum
@@ -28,13 +29,5 @@ _Static_assert(sizeof(VerticalRecord) == 52 && offsetof(VerticalRecord, crc) == 
 /* CRC-16/CCITT-FALSE over all preceding bytes. */
 static inline uint16_t record_crc(const VerticalRecord *r)
 {
-    const uint8_t *bytes = (const uint8_t *)r;
-    uint16_t crc = 0xffff;
-    for (unsigned i = 0; i < offsetof(VerticalRecord, crc); ++i)
-    {
-        crc ^= bytes[i] << 8;
-        for (unsigned j = 0; j < 8; ++j)
-            crc = (crc << 1) ^ ((crc & 0x8000) ? 0x1021 : 0);
-    }
-    return crc;
+    return crc16_ccitt_false(r, offsetof(VerticalRecord, crc));
 }

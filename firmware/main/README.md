@@ -12,6 +12,7 @@ Run one command from `firmware/main`. Each image has its own entry point or comp
 | Receiver-free, measured MPU-6500 profile | `pio run -e mik32v2-calibrated` | `ACC=bench profile` |
 | [Vertical estimator bench](vertical.md) | `pio run -e mik32v2-vertical` | `[BOOT] Bearflight VERTICAL` |
 | [500 Hz binary recorder](vertical.md#full-rate-recording-and-replay) | `pio run -e mik32v2-record` | `[BOOT] Bearflight RECORD` |
+| [Raw MPU-6500 recorder](imu.md) | `pio run -e mik32v2-imu` | `[BFI1]` |
 | Flight with i-BUS on D7 | `pio run -e mik32v2-ibus` | `[BOOT] Bearflight FLIGHT` |
 | ESC preview (no motor outputs) | `pio run -d ../component-tests/esc-dshot -e preview` | `[BOOT] Bearflight ESC PREVIEW` |
 | ESC bench | `pio run -d ../component-tests/esc-dshot -e bench` | `[BOOT] Bearflight ESC BENCH` |
