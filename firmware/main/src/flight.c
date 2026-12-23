@@ -135,7 +135,7 @@ static RAM_FUNC void background_step(App *app, uint32_t tick)
         gy91_update_baro_50hz(&app->imu);
         rc_poll(&app->rc);
     }
-    if (tick % TELEM_DIV_TICKS == 0)
+    if (!app->telemetry_paused && tick % TELEM_DIV_TICKS == 0)
         telemetry_print(app);
     board_led_write(status_led(app->fsm.state, tick));
 }
@@ -166,5 +166,6 @@ RAM_FUNC void flight_run(App *app)
             stats->max_us = stats->us;
 
         background_step(app, tick);
+        profile_record(&stats->profile, start, time_us(), deadline);
     }
 }

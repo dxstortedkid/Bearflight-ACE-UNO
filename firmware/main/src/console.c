@@ -48,11 +48,24 @@ RAM_FUNC void console_handle(App *app, char key)
         uart_puts("\n[FLIGHT] Space E-STOP | k acknowledge E-STOP | r reset statistics\n");
         rc_poll(&app->rc);
         uart_puts(" c calibrate | z zero yaw/altitude | ? help\n");
+        uart_puts(" p timing report | s pause/resume telemetry\n");
         rc_poll(&app->rc);
         uart_puts(" PRE: 01=IMU 02=RC 04=THR 08=TILT 10=GYRO 20=SW\n");
         uart_puts(" FLT: 01=IMU 02=RC 04=CRASH 08=ESTOP 10=STATE\n");
         break;
+    case 'p':
+        if (!fsm_is_armed(&app->fsm))
+            profile_print(app);
+        break;
+    case 's':
+        if (!fsm_is_armed(&app->fsm))
+        {
+            app->telemetry_paused = !app->telemetry_paused;
+            uart_puts(app->telemetry_paused ? "\n[TELEM] OFF\n" : "\n[TELEM] ON\n");
+        }
+        break;
     case 'r':
+        app->stats.profile = (TickProfile){0};
         app->stats.max_us = app->stats.max_cycles = app->stats.overruns = 0;
         app->imu.spi_errors = app->rc.bad_frames = app->rc.rx_errors = 0;
         uart_puts("\n[STAT] Reset\n");

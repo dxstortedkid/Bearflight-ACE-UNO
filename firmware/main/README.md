@@ -1,6 +1,6 @@
 # Bearflight application refactor
 
-Development branch for Elbear ACE UNO rev. 1.1.0 (8 MB). The [v4.6 tag](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/v4.6/firmware/main) preserves the flight-tested firmware by [@dxstortedkid](https://github.com/dxstortedkid). This refactor has been built and compared on a host, but has not been tested on the board.
+Development branch for Elbear ACE UNO rev. 1.1.0 (8 MB). The [v4.6 tag](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/v4.6/firmware/main) preserves the flight-tested firmware by [@dxstortedkid](https://github.com/dxstortedkid). The refactor has been tested on the board in receiver-free diagnostics only. Flight operation remains unverified.
 
 ## Select an image before startup
 
@@ -30,7 +30,26 @@ The [ESC tester](../component-tests/esc-dshot/) owns keyboard motor tests. It pr
 | [fsm.c](src/fsm.c) | State transitions and fault handling from an input snapshot without driver calls |
 | [telemetry.c](src/telemetry.c) | Periodic status line and receiver polling between groups of fields |
 
-`flight_run` owns the deadline. It services serial input between ticks, then measures `flight_step` separately from the barometer, telemetry and LED work in `background_step`. The timing fields therefore describe the critical step, not the entire period. The boot banner identifies the development build.
+`flight_run` owns the deadline. It services serial input between ticks, then measures `flight_step` separately from the barometer, telemetry and LED work in `background_step`. The periodic `L` and `C` fields cover the critical step only.
+
+## Timing profile
+
+After calibration, press `r` to clear statistics, wait about 15 seconds and press `p` for a report. Press `s` to pause periodic telemetry, repeat the measurement, then press `s` to resume. Both `p` and `s` are ignored while armed.
+
+- `n`: completed ticks since reset. `work_us`: minimum, integer mean and maximum elapsed time from tick start through background work. This excludes statistics recording, inter-tick polling, console commands and draining the UART queue. It is not total CPU utilization.
+- `period_us`: minimum and maximum start-to-start interval. `critical_max_us`: longest critical step. `late`: work finished after the next scheduled deadline. `overruns`: scheduler resynchronizations after a start more than one period late.
+- `spi_errors`: driver error counter. `imu_us` and `spi_us`: latest recorded IMU update and SPI transfer durations. Console commands can perturb the following interval; request the report at the end of the run.
+
+### Receiver-free bench baseline, 2026-12-23
+
+Elbear ACE UNO rev. 1.1.0, OSC32M, MPU-6500 on D4 (`0x70`), BMP280 on D8 (`0x58`), `RC=OFF`, `DISARMED`. PlatformIO Core 6.2.0, MIK32 0.6.0, SDK 0.3.0, RISC-V toolchain package 1.130200.2. The profiled build used 9,600 B RAM and 14,336 B flash.
+
+| Telemetry | Host window | Ticks | Work min/mean/max (µs) | Period min/max (µs) | Critical max (µs) | Late / overruns / SPI errors |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 5 Hz, 75 lines | 15.000 s | 7500 | 167 / 188 / 528 | 1998 / 2002 | 178 | 0 / 0 / 0 |
+| Paused | 15.048 s | 7524 | 166 / 184 / 225 | 1998 / 2002 | 179 | 0 / 0 / 0 |
+
+Both windows exclude calibration and follow a statistics reset. A separate command sequence with reporting and recalibration produced a wider 1930–2071 µs interval range. Recalibration completed. E-stop from `DISARMED` produced `FAILSAFE` with `FLT=0x08`; `k` and `r` did not clear it without RC. Restart restored `DISARMED` with `PRE=0x22`. These tests did not measure physical ESC outputs or the armed control path.
 
 ## Hardware boundary
 
@@ -70,6 +89,8 @@ The [development environment](../../docs/development/environment.md) produces th
 Run the host regression checks from this directory:
 
 ```sh
+cc -std=c11 -O2 -Wall -Wextra -Werror -Iinclude -Isrc tests/profile.c -o /tmp/bearflight-profile
+/tmp/bearflight-profile
 cc -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/rc_stub.c src/fsm.c src/rc_stub.c -o /tmp/bearflight-stub
 /tmp/bearflight-stub
 cc -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/fsm.c src/fsm.c src/rc.c -o /tmp/bearflight-fsm

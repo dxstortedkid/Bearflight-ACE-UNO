@@ -2,6 +2,36 @@
 #include "app.h"
 #include "uart.h"
 
+void profile_print(const App *app)
+{
+    const TickProfile *p = &app->stats.profile;
+    uart_puts("\n[PROFILE] n=");
+    uart_put_int(p->samples);
+    uart_puts(" work_us=");
+    uart_put_int(p->min_work);
+    uart_putc('/');
+    uart_put_int(p->samples ? p->total_work / p->samples : 0);
+    uart_putc('/');
+    uart_put_int(p->max_work);
+    uart_puts(" period_us=");
+    uart_put_int(p->min_period);
+    uart_putc('/');
+    uart_put_int(p->max_period);
+    uart_puts(" critical_max_us=");
+    uart_put_int(app->stats.max_us);
+    uart_puts(" late=");
+    uart_put_int(p->late);
+    uart_puts(" overruns=");
+    uart_put_int(app->stats.overruns);
+    uart_puts(" spi_errors=");
+    uart_put_int(app->imu.spi_errors);
+    uart_puts(" imu_us=");
+    uart_put_int(app->imu.imu_step_us);
+    uart_puts(" spi_us=");
+    uart_put_int(app->imu.spi_imu_us);
+    uart_putc('\n');
+}
+
 /* Preserve the v4.6 wire format and service i-BUS between groups of fields. */
 RAM_FUNC void telemetry_print(App *app)
 {
