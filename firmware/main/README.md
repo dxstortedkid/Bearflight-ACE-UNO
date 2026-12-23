@@ -8,9 +8,14 @@ Run one command from `firmware/main`. Each image has its own entry point or comp
 
 | Image | Build command | Boot message |
 | --- | --- | --- |
-| Flight | `pio run -e mik32v2` | `[BOOT] Bearflight FLIGHT` |
+| Receiver-free diagnostics (default) | `pio run` | `[BOOT] Bearflight RC OFF` |
+| Flight with i-BUS on D7 | `pio run -e mik32v2-ibus` | `[BOOT] Bearflight FLIGHT` |
 | ESC preview (no motor outputs) | `pio run -d ../component-tests/esc-dshot -e preview` | `[BOOT] Bearflight ESC PREVIEW` |
 | ESC bench | `pio run -d ../component-tests/esc-dshot -e bench` | `[BOOT] Bearflight ESC BENCH` |
+
+`mik32v2` links [rc_stub.c](src/rc_stub.c) instead of the USART1 driver. Leave the receiver disconnected. The stub leaves D7 untouched, ignores incoming bytes, reports `RC=OFF` and never provides a valid link. After successful calibration the FSM stays `DISARMED` with the RC prearm blocker. No synthetic switch inputs or failsafe bypass are provided. E-stop recovery requires a valid link, so restart after a stop in this build. **Keep ESCs disconnected:** the application still initializes their outputs and can send STOP and configured direction commands.
+
+`mik32v2-ibus` links [rc.c](src/rc.c). Only this image distinguishes a missing stream (`RC=NO`) from a valid stream (`RC=OK`). Check replacement hardware with the [i-BUS tester](../component-tests/ibus/) before resuming receiver tests.
 
 The [ESC tester](../component-tests/esc-dshot/) owns keyboard motor tests. It provides bounded single-channel pulses and beacon commands. Legacy direct multi-motor throttle, bench PID operation, live protocol switching and direction overrides are not available. The flight image has no keyboard arming or bench-mode switch.
 
@@ -60,11 +65,13 @@ Public headers do not include the register map or SDK. Keep hardware access in `
 
 ## Verification
 
-The [development environment](../../docs/development/environment.md) produces the flight ELF and HEX under `.pio/build/mik32v2/`. The custom upload command references a local Elbear uploader bundle that is not included.
+The [development environment](../../docs/development/environment.md) produces the ELF and HEX under `.pio/build/<environment>/`. The custom upload command references a local Elbear uploader bundle that is not included.
 
 Run the host regression checks from this directory:
 
 ```sh
+cc -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/rc_stub.c src/fsm.c src/rc_stub.c -o /tmp/bearflight-stub
+/tmp/bearflight-stub
 cc -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/fsm.c src/fsm.c src/rc.c -o /tmp/bearflight-fsm
 /tmp/bearflight-fsm
 ```

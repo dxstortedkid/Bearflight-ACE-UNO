@@ -29,7 +29,7 @@ void console_startup(App *app, bool external_clock)
     uart_puts(app->imu.bmp_ok ? "(OK)" : "(OFF)");
     uart_puts(" | ESC=");
     uart_puts(esc_proto_name(app->esc.protocol));
-    uart_puts(" | RC=iBUS(D7)\n");
+    uart_puts(rc_enabled() ? " | RC=iBUS(D7)\n" : " | RC=OFF (stub)\n");
     print_mapping(app);
     uart_puts("Press [?] for commands/flags.\n");
 }

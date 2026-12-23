@@ -12,7 +12,7 @@ RAM_FUNC void telemetry_print(App *app)
     uart_puts(fsm_state_name(app->fsm.state));
     uart_puts(rc->acro_sw ? " ACRO" : " ANGL");
     uart_puts("] RC=");
-    uart_puts(rc->link_ok ? "OK" : "NO");
+    uart_puts(!rc_enabled() ? "OFF" : rc->link_ok ? "OK" : "NO");
     if (rc->link_ok)
     {
         uart_putc('(');

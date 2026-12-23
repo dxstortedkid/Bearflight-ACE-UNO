@@ -37,6 +37,10 @@ RAM_FUNC static q16_t stick_norm_q16(uint16_t us, int32_t deadband) {
     return (q16_t)((d * 65536L) / span);
 }
 
+bool rc_enabled(void) {
+    return true;
+}
+
 void rc_init(RC_t *rc, uint32_t baud_div) {
     uint8_t *z = (uint8_t *)rc;
     for (uint32_t i = 0U; i < sizeof(*rc); i++) z[i] = 0U;

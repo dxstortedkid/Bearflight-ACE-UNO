@@ -9,7 +9,7 @@ int main(void)
     fsm_init(&app.fsm);
     bool external_clock = board_init();
     uart_init(board_uart_divider(CFG_UART_BAUD));
-    uart_puts("\n[BOOT] Bearflight FLIGHT\n");
+    uart_puts(rc_enabled() ? "\n[BOOT] Bearflight FLIGHT\n" : "\n[BOOT] Bearflight RC OFF\n");
     uart_flush();
     bool imu_ok = gy91_init(&app.imu);
     rc_init(&app.rc, board_uart_divider(115200U));

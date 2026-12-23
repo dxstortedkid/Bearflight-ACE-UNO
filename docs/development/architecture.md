@@ -4,7 +4,7 @@
 
 The [development branch](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/refactor/app/firmware/main) contains the application refactor. The [v4.6 tag](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/v4.6/firmware/main) preserves the flight-tested original. The refactor is a development build, not a flight-tested release.
 
-**Next task:** establish a board baseline before changing `gy91.c`. Build the checkpoint below, record the board revision, toolchain, clock source, sensor IDs, loop times, overruns and receiver errors. Compare equal-length runs with normal telemetry and with the console idle. Record how much console traffic was generated. The current loop profiler excludes barometer, telemetry and LED work; measure the full tick separately before drawing conclusions about the 2 ms budget.
+**Next task:** establish a receiver-free board baseline before changing `gy91.c`. Use the current branch's [default application build](../../firmware/main/README.md), with the receiver and ESCs disconnected. Record board revision, toolchain, clock source, sensor IDs, loop times and overruns. Label results `RC=OFF`: this build omits UART1 processing. Repeat with `mik32v2-ibus` and record receiver errors once replacement hardware is available. The current profiler excludes barometer, telemetry and LED work; measure the full tick separately before drawing conclusions about the 2 ms budget.
 
 ### Completed checkpoints
 
