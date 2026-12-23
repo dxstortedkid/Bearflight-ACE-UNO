@@ -4,7 +4,7 @@
 
 The [development branch](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/refactor/app/firmware/main) contains the application refactor. The [v4.6 tag](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/v4.6/firmware/main) preserves the flight-tested original. The refactor has a receiver-free bench baseline only.
 
-**Next task:** capture raw GY-91 samples and compensation coefficients for replay before splitting `gy91.c`. Compare subsequent builds with the [receiver-free timing baseline](../../firmware/main/README.md#timing-profile). Repeat with `mik32v2-ibus` and record receiver errors once replacement hardware is available.
+**Next task:** check the accelerometer in six orientations and compare integer BMP280 compensation against reference values over a wider range. Keep numerical corrections separate from the [completed driver split and replay](../../firmware/main/README.md#gy-91-driver-and-replay). Repeat timing measurements with `mik32v2-ibus` once replacement hardware is available.
 
 ### Completed checkpoints
 
@@ -14,6 +14,8 @@ The [development branch](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree
 | [`7d3750a`](https://github.com/dxstortedkid/Bearflight-ACE-UNO/commit/7d3750a) | Recorded the original state transitions and five edge cases. | [Historical FSM review and characterization tests](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/7d3750a/firmware/main). |
 | [`206e7a8`](https://github.com/dxstortedkid/Bearflight-ACE-UNO/commit/206e7a8) | Introduced seven states, separated bench and flight images and revised receiver freshness handling. | Host regression tests and builds of flight, ESC preview and ESC bench. |
 | [`f737f17`](https://github.com/dxstortedkid/Bearflight-ACE-UNO/commit/f737f17) | Split register access, board startup, timing, compiler attributes and Q16.16 arithmetic. Checked pin assignments against the BSP. | Both MPU chip-select configurations built. Default build: 10,436 B RAM, 13,308 B flash. SRAM instruction differences were limited to relocated flash references. |
+
+The [receiver-free baseline](../../firmware/main/README.md#timing-profile) at `a637800` preceded GY-91 extraction. The [board retest](../../firmware/main/README.md#board-retest-after-extraction) recorded 15,002 ticks without deadline misses or SPI errors. The test fixture preserves the captured data and expected trace digest.
 
 ### Reproduce the checkpoint
 
@@ -46,7 +48,7 @@ Keep the vendor SDK unchanged. Use C11, static allocation and explicit units. Pr
 
 Work in small commits. Extract existing behavior first, verify it, then make any intentional algorithm change separately.
 
-1. **GY-91.** Retain `gy91.h` as the application interface initially. Extract SPI transactions and chip selection, then MPU sample decoding and BMP280 compensation, then calibration and filtering. Capture raw samples and calibration coefficients before extraction. Replay them in host tests and compare integer outputs, including rejected samples and missing barometer data. Build both D4 and D8 configurations. Use the [GY-91 tester](../../firmware/component-tests/gy91/) for independent hardware observations.
+1. **GY-91 (split complete).** Keep `gy91.h` as the application interface. Repeat the host replay and build both D4 and D8 configurations when changing the driver. Use the [GY-91 tester](../../firmware/component-tests/gy91/) for independent hardware observations.
 2. **i-BUS.** Separate UART byte acquisition from frame parsing and channel interpretation. Replay valid, truncated and damaged frames, timestamp wrap and long silence. Keep the application channel mapping distinct from the tester's 14-word display. Compare frame and UART counters with the [i-BUS tester](../../firmware/component-tests/ibus/) under similar console load.
 3. **Configuration.** Keep user values in `user_config.h`, derived constants and compile-time checks in `tune_cfg.h`, and physical pin definitions in the board layer. Document units, ranges and incompatible settings. Add build checks for invalid timing divisors and conflicting pin assignments.
 4. **Diagnostics.** Distinguish critical-step duration, complete tick duration, missed deadlines and lost telemetry. Record peak values and counter reset semantics. Compare receiver errors before and after diagnostic output changes.

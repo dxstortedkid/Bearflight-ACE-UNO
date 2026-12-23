@@ -51,6 +51,44 @@ Elbear ACE UNO rev. 1.1.0, OSC32M, MPU-6500 on D4 (`0x70`), BMP280 on D8 (`0x58`
 
 Both windows exclude calibration and follow a statistics reset. A separate command sequence with reporting and recalibration produced a wider 1930–2071 µs interval range. Recalibration completed. E-stop from `DISARMED` produced `FAILSAFE` with `FLT=0x08`; `k` and `r` did not clear it without RC. Restart restored `DISARMED` with `PRE=0x22`. These tests did not measure physical ESC outputs or the armed control path.
 
+## GY-91 driver and replay
+
+The [public API](include/gy91.h) stays unchanged. [gy91.c](src/gy91.c) handles initialization and scheduled reads. Its private modules are:
+
+| Module | Responsibility |
+| --- | --- |
+| [bus.c](src/gy91/bus.c) | SPI1 setup, chip selects, FIFO transfers and clock divider |
+| [mpu.c](src/gy91/mpu.c) | Big-endian samples, axis rotation, frozen sample detection, Q16.16 filters and angles |
+| [calibration.c](src/gy91/calibration.c) | Stationary window, gyro bias and pressure reference |
+| [bmp280.c](src/gy91/bmp280.c) | Factory coefficients, Q24.8 pressure, temperature and relative altitude |
+
+The driver supports one module. Calibration and BMP coefficients use static storage. IMU and barometer updates still service the receiver between calculations. The default configuration uses 256 samples per calibration window, a 40 Hz input low-pass setting and a 500 ms complementary filter time constant. Only roll and pitch receive accelerometer corrections; yaw can drift.
+
+Run the host replay from `firmware/main` with the default configuration. `-Itests` selects the test clock; the test supplies SPI responses and does not link `bus.c`.
+
+```sh
+cc -std=c11 -O2 -Wall -Wextra -Werror -Itests -Iinclude -Isrc \
+  tests/gy91.c src/gy91.c src/gy91/mpu.c src/gy91/calibration.c src/gy91/bmp280.c \
+  -o /tmp/bearflight-gy91
+/tmp/bearflight-gy91 > /tmp/bearflight-gy91.trace
+sha256sum /tmp/bearflight-gy91.trace
+```
+
+The [fixture](tests/gy91.c) repeats 12 pairs of real MPU/BMP samples and 24 factory coefficient bytes captured on D4/D8. It injects movement during the first calibration window, resets the reference mid-run and checks failed transfers, missing BMP and frozen gyro samples. All 1,201 numeric trace lines matched the pre-split `a637800` implementation with hardware calls replaced. Expected SHA-256: `e705f90c9bef4f4970ebd3847ce3cface0f291420962af0e5188d86df47fcbfd`.
+
+The observed Z mean was 1.070 g in one orientation. Check all six orientations before changing scale or offset. The integer pressure reference was 102892.6 Pa; floating-point compensation on the captured samples gave 102888.4–102888.9 Pa. The split preserves this difference. Neither calculation establishes absolute sensor accuracy.
+
+### Board retest after extraction
+
+On the same D4/D8 setup in `DISARMED` with `RC=OFF`, the default image used 9,380 B RAM and 14,128 B flash. Recalibration succeeded. Each 15 s window recorded 7,501 ticks, a 1998–2002 µs period, a 180 µs critical maximum and zero late ticks, overruns or SPI errors.
+
+| Telemetry | Baseline work min/mean/max (µs) | After split (µs) |
+| --- | ---: | ---: |
+| 5 Hz | 167 / 188 / 528 | 167 / 189 / 528 |
+| Paused | 166 / 184 / 225 | 166 / 185 / 227 |
+
+The alternative D8-only MPU configuration and i-BUS image were build-tested only.
+
 ## Hardware boundary
 
 Build the flight application from the monorepo. PlatformIO includes the [Elbear BSP](../../libraries/elbear-ace-uno-bsp/) directly. The flight drivers still use direct register access. Board startup uses the BSP's nominal clock frequency and checks pin assignments at compile time.
