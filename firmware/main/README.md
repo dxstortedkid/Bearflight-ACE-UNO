@@ -10,6 +10,7 @@ Run one command from `firmware/main`. Each image has its own entry point or comp
 | --- | --- | --- |
 | Receiver-free diagnostics (default) | `pio run` | `[BOOT] Bearflight RC OFF` |
 | Receiver-free, measured MPU-6500 profile | `pio run -e mik32v2-calibrated` | `ACC=bench profile` |
+| [Vertical estimator bench](vertical.md) | `pio run -e mik32v2-vertical` | `[BOOT] Bearflight VERTICAL` |
 | Flight with i-BUS on D7 | `pio run -e mik32v2-ibus` | `[BOOT] Bearflight FLIGHT` |
 | ESC preview (no motor outputs) | `pio run -d ../component-tests/esc-dshot -e preview` | `[BOOT] Bearflight ESC PREVIEW` |
 | ESC bench | `pio run -d ../component-tests/esc-dshot -e bench` | `[BOOT] Bearflight ESC BENCH` |
@@ -113,6 +114,8 @@ The host test synthesizes samples preserving the measured primary-axis sums. A s
 On 2026-12-23 the calibrated D4/D8 image used 9,836 B RAM and 17,252 B flash. The board accepted +Z, rejected a duplicate and an incomplete fit, cleared pending measurements and retained the compiled profile through `c`. A filtered Z reading after `c` was 65530/65536 g. With telemetry enabled, 7,503 disarmed ticks took 187/199/559 µs min/mean/max, period 1998–2002 µs, with zero late ticks, overruns or SPI errors. Full six-face UART application was tested on the host only.
 
 ## BMP280 compensation and filters
+
+The shared driver puts an active sensor to sleep before changing `config` and verifies `config` and `ctrl_meas` after starting normal mode. This prevents a warm MCU reset from silently retaining a previous sensor filter setting. A readback mismatch disables barometer updates.
 
 The [driver](src/gy91/bmp280.c) uses the Bosch BMP280 data sheet §3.11.3 integer equations with 64-bit intermediates and Q24.8 pressure. The earlier calculation discarded fractional gain before division. On the first captured pair (P=350806, T=518704), the old result was 102892.488 Pa, the revised result 102888.352 Pa and the double calculation 102888.372 Pa. An additive offset would not account for the variation with temperature.
 

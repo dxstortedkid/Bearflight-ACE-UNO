@@ -84,9 +84,18 @@ bool gy91_init(GY91_t *st)
             st->bmp_ok = bmp_load_coefficients(&rx[1]);
         if (st->bmp_ok)
         {
+            /* An MCU reset can leave the sensor in normal mode. The BMP280
+             * may ignore config writes until the current conversion ends. */
+            if (reg_read(DEV_BMP, BMP_CTRL_MEAS) & 3U)
+            {
+                reg_write(DEV_BMP, BMP_CTRL_MEAS, 0U);
+                delay_us(60000U);
+            }
             reg_write(DEV_BMP, BMP_CONFIG, 0x10U);
             reg_write(DEV_BMP, BMP_CTRL_MEAS, 0x57U);
-            delay_us(40000U);
+            delay_us(60000U);
+            st->bmp_ok = (reg_read(DEV_BMP, BMP_CONFIG) == 0x10U &&
+                          reg_read(DEV_BMP, BMP_CTRL_MEAS) == 0x57U);
         }
     }
 #else

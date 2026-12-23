@@ -17,6 +17,8 @@ static const char *const bmp[] = {"55A5607EA300", "55A5607EA300", "55A5607EA300"
                                   "55A5507EA300", "55A5507EA300", "55A5607EA300", "55A5607EA300"};
 static unsigned sample;
 static bool absent, failed, motion, trim_failed;
+static uint8_t config, ctrl;
+static bool ignore_config;
 
 void rc_rx_pump(void)
 {
@@ -31,12 +33,22 @@ void gy91_bus_fast(void)
 bool gy91_transfer(uint32_t dev, const uint8_t *tx, uint8_t *rx, uint32_t len)
 {
     if (!rx)
+    {
+        if (dev == DEV_BMP && tx[0] == 0x75 && !ctrl && !ignore_config)
+            config = tx[1];
+        if (dev == DEV_BMP && tx[0] == 0x74)
+            ctrl = tx[1];
         return true;
+    }
     if (failed || (trim_failed && dev == DEV_BMP && len == 25))
         return false;
     if (len == 2)
     {
         rx[1] = dev == DEV_MPU ? 0x70 : absent ? 0 : 0x58;
+        if (dev == DEV_BMP && tx[0] == 0xf5)
+            rx[1] = config;
+        if (dev == DEV_BMP && tx[0] == 0xf4)
+            rx[1] = ctrl;
         return true;
     }
     const char *hex = tx[0] == 0x88 ? coeff : dev == DEV_MPU ? mpu[sample % 12] : bmp[sample % 12];
@@ -61,7 +73,13 @@ static void trace(const GY91_t *st)
 int main(void)
 {
     GY91_t st;
+    ctrl = 0x53;
+    config = 0x08;
+    ignore_config = true;
+    assert(gy91_init(&st) && !st.bmp_ok);
+    ignore_config = false;
     assert(gy91_init(&st) && st.bmp_ok);
+    assert(config == 0x10 && ctrl == 0x57);
     for (sample = 0; sample < 512; sample++)
     {
         motion = sample == 100;
