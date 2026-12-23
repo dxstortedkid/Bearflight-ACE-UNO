@@ -4,7 +4,7 @@
 
 The [development branch](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/refactor/app/firmware/main) contains the application refactor. The [v4.6 tag](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/v4.6/firmware/main) preserves the flight-tested original. The refactor has a receiver-free bench baseline only.
 
-**Next task:** repeat the [40 cm chair test](../../firmware/main/README.md#40-cm-chair-test) with shorter alternating holds and a synchronized motion reference. The first run showed 27.2 cm of baseline change between floor windows. The [six-position accelerometer calibration](../../firmware/main/README.md#six-position-accelerometer-calibration) supports RAM updates in receiver-free diagnostics. Persistent storage and a full on-board UART calibration run remain pending. Repeat timing measurements with `mik32v2-ibus` once replacement hardware is available.
+**Next task:** isolate barometer response time with a synchronized height reference and repeated transfers. The [three-mode comparison and chair repeat](../../firmware/main/README.md#bmp280-filter-comparison) favoured the existing mode for stationary vertical speed noise. The [six-position accelerometer calibration](../../firmware/main/README.md#six-position-accelerometer-calibration) supports RAM updates in receiver-free diagnostics. Persistent storage and a full on-board UART calibration run remain pending. Repeat timing measurements with `mik32v2-ibus` once replacement hardware is available.
 
 ### Completed checkpoints
 

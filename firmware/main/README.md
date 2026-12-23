@@ -156,6 +156,42 @@ The measured changes were +60.9 and −33.7 cm. The two floor means differed by 
 
 The software pressure filter alone reaches 90% of an ideal step after 36 updates (0.72 s at 50 Hz). Manual motion, sensor filtering and polling are additional factors. Without a synchronized height reference, this run cannot isolate latency or overshoot. Repeat with shorter alternating holds and a reference for the start and end of motion before tuning.
 
+### BMP280 filter comparison
+
+The bench procedure uses a temporary sensor-only image with no ESC initialization. Sample the IMU at 500 Hz and log compensated pressure and motion at 50 Hz. To change the BMP280 settings, enter sleep, wait 60 ms, write `config` and `ctrl_meas`, wait 60 ms and verify both registers. Keep temperature oversampling at ×2 and standby at 0.5 ms.
+
+| Mode | Pressure oversampling | Sensor IIR | `config` / `ctrl_meas` | Software weight | Software-only 90% rise time |
+| --- | ---: | ---: | --- | ---: | ---: |
+| A (current) | ×16 | 16 | `10` / `57` | 1/16 | 720 ms |
+| B (balanced) | ×8 | 4 | `08` / `53` | 1/8 | 360 ms |
+| C (fast) | ×4 | 2 | `04` / `4F` | 1/4 | 180 ms |
+
+Rise times are calculated for an ideal pressure step at 50 Hz, excluding conversion time and the sensor IIR. The comparison uses host replay of the pressure and speed filters, including signed truncation and the retained pressure remainder. Mode A replay matched the compiled filters on 1,750 earlier pressure readings.
+
+On 2026-12-23 the D4/D8 stand ran A → B → C → C → B → A. Each run contained 950 readings at 50 Hz. All six register checks passed and no SPI errors were reported. Exclude the first 4 s of each run, leaving two 15 s windows per mode. The table reports the root mean square of the two within-window population standard deviations. Detrending subtracts a least-squares line separately in each window.
+
+| Mode | Filtered pressure (Pa) | Height (cm) | Detrended height (cm) | Vertical speed (cm/s) |
+| --- | ---: | ---: | ---: | ---: |
+| A | 0.96 | 8.11 | 5.31 | 6.45 |
+| B | 1.11 | 9.36 | 9.18 | 21.49 |
+| C | 1.17 | 9.88 | 9.67 | 34.88 |
+
+These are sequential measurements in room air. They include environmental fluctuations, and changing three parameters together prevents attributing the differences to any one setting.
+
+#### Mode B chair repeat
+
+The same 40 cm chair transfer yielded 3,945 consecutive reports at 50 Hz with no SPI errors. IMU motion helped identify transfer intervals; it did not provide an independent height reference. The plot averages five adjacent readings per point. Means use all readings in each indicated window, referenced to the first pressure reading.
+
+![Mode B height during the chair test](../../docs/assets/bmp280-chair-b.svg)
+
+| Surface | Window (s) | Mean height (cm) | Standard deviation (cm) |
+| --- | ---: | ---: | ---: |
+| Floor | 4–26 | 7.2 | 8.0 |
+| Chair | 30–58 | 60.1 | 11.1 |
+| Floor | 64–78.9 | 3.8 | 12.8 |
+
+The changes were +52.9 and −56.3 cm. The two floor means differed by −3.4 cm. Replaying all three software weights on this same mode B pressure trace changed the upward estimate by 0.30 cm and the downward estimate by 0.36 cm across the full range of weights. The earlier mode A transfer happened at another time. Neither run isolates physical latency or establishes a scale correction. Retain mode A for its lower stationary speed variation until repeated transfers with a synchronized reference justify a change.
+
 ## Hardware boundary
 
 Build the flight application from the monorepo. PlatformIO includes the [Elbear BSP](../../libraries/elbear-ace-uno-bsp/) directly. The flight drivers still use direct register access. Board startup uses the BSP's nominal clock frequency and checks pin assignments at compile time.
