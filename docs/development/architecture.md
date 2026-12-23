@@ -4,9 +4,9 @@
 
 The [development branch](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/refactor/app/firmware/main) contains the application refactor. The [v4.6 tag](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/v4.6/firmware/main) preserves the flight-tested original. The refactor has a receiver-free bench baseline only.
 
-**Next task:** compare two synchronized pressure sensors at fixed height. The [stationary and airflow tests](../../firmware/main/vertical.md#fixed-height-measurements-2026-12-23) measured 31 cm of apparent descent at rest. Paper fanning cooled the BMP280 repeatedly, but the pressure response varied. Retain mode A. Keep the experimental estimator isolated from flight control. The [500 Hz replay](../../firmware/main/vertical.md#full-rate-recording-and-replay) matched all 98,302 ticks. Lower gains reduced stationary variation, but height accuracy did not hold on the independent chair transfer.
+**Next task:** repeat the [MPU-6500 warm-up test](../../firmware/main/imu.md) after a longer cool-down. Compare fractional gyro bias on independent starts before changing application arithmetic. Check the corrected acceleration magnitude over time and repeat the six-face UART calibration after settling. The [stored profile](../../firmware/main/settings.md) survived a power cycle in `mik32v2-stored`. Keep the receiver, ESCs and propulsion battery disconnected.
 
-The [six-position accelerometer calibration](../../firmware/main/README.md#six-position-accelerometer-calibration) supports RAM updates in receiver-free diagnostics. Persistent storage and a full on-board UART calibration run remain pending. Repeat timing measurements with `mik32v2-ibus` once replacement hardware is available.
+Retain mode A and the complementary attitude filter. Keep Mahony and vertical estimation isolated from flight control. The [stationary test](../../firmware/main/vertical.md#fixed-height-measurements-2026-12-23) measured 31 cm of apparent descent at rest. Independent pressure or distance measurements and live i-BUS/armed testing are deferred until hardware is available.
 
 ### Completed checkpoints
 
@@ -16,6 +16,10 @@ The [six-position accelerometer calibration](../../firmware/main/README.md#six-p
 | [`7d3750a`](https://github.com/dxstortedkid/Bearflight-ACE-UNO/commit/7d3750a) | Recorded the original state transitions and five edge cases. | [Historical FSM review and characterization tests](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/7d3750a/firmware/main). |
 | [`206e7a8`](https://github.com/dxstortedkid/Bearflight-ACE-UNO/commit/206e7a8) | Introduced seven states, separated bench and flight images and revised receiver freshness handling. | Host regression tests and builds of flight, ESC preview and ESC bench. |
 | [`f737f17`](https://github.com/dxstortedkid/Bearflight-ACE-UNO/commit/f737f17) | Split register access, board startup, timing, compiler attributes and Q16.16 arithmetic. Checked pin assignments against the BSP. | Both MPU chip-select configurations built. Default build: 10,436 B RAM, 13,308 B flash. SRAM instruction differences were limited to relocated flash references. |
+| `2078d79`, `e62b350` | [Raw IMU capture and Q16.16 Mahony](../../firmware/main/imu.md) | 300,000 warm-up ticks; 5,000 timing ticks with Mahony, 527 µs peak. |
+| `7c6b736` | [Host Kalman comparison](../../firmware/main/vertical.md#three-state-kalman-comparison) | 98,302 baseline ticks matched. The second 40 cm ascent measured 24.81 cm with Kalman. |
+| `6bd5600` | [PID and mixer split](../../firmware/main/README.md#controller-regression) | 50,000 deterministic host ticks matched. Controller and mixer entry points remained in SRAM. |
+| `0b42101` | [EEPROM profile storage](../../firmware/main/settings.md) | 11,284 B RAM, 20,320 B flash. 7,594 disarmed ticks after reconnect, 732 µs peak. |
 
 The [receiver-free baseline](../../firmware/main/README.md#timing-profile) at `a637800` preceded GY-91 extraction. The [board retest](../../firmware/main/README.md#board-retest-after-extraction) recorded 15,002 ticks without deadline misses or SPI errors. The test fixture preserves the captured data and expected trace digest.
 
@@ -40,7 +44,8 @@ For ongoing work, use `git switch refactor/app` in the original checkout. See th
 | `main.c`, `app.h` | Startup order and static storage | Periodic work and register definitions |
 | `flight.c` | Deadlines, input snapshots, ordered calls and profiling | Console formatting and sensor calculations |
 | `fsm.c` | Transitions, blockers and fault history | Peripheral reads, printing and LED patterns |
-| `ctrl.c`, `q16.h` | Numeric operations on explicit inputs | GPIO, serial I/O and mutable global configuration |
+| `ctrl.c`, `mixer.c`, `q16.h` | Numeric operations on explicit inputs | GPIO, serial I/O and mutable global configuration |
+| `src/settings/` | Versioned profile, page selection, validation and EEPROM access | Flight loop and implicit writes |
 | `src/hal/`, board BSP | Pin mapping, clock setup, counters and register access | Flight policy and sensor interpretation |
 | `console.c`, `telemetry.c` | Commands and status reporting | Direct changes to FSM internals and bench motor control |
 
