@@ -1,12 +1,17 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Replay validated MPU bursts from tools/imu.py on both attitude filters. */
 #include "gy91/sensors.h"
+#include "gyro.h"
 #include "mahony.h"
 #include <math.h>
 #include <stdio.h>
+#include <string.h>
 
-int main(void)
+int main(int argc, char **argv)
 {
+    bool legacy = argc == 2 && !strcmp(argv[1], "--legacy");
+    if (argc != 1 && !legacy)
+        return 2;
     GY91_t imu = {.accel = {{361, 5, 4008}, {65382, 65292, 65007}}};
     Mahony m;
     mahony_reset(&m);
@@ -18,7 +23,7 @@ int main(void)
     {
         if (bytes != 14)
             return 1;
-        if (++n <= 256)
+        if (++n <= GYRO_CAL_SAMPLES)
         {
             int16_t a[3], g[3];
             mpu_decode(rx, a, g);
@@ -26,13 +31,15 @@ int main(void)
             {
                 acc[i] += a[i];
                 gyro[i] += g[i];
-                if (n == 256)
+                if (n == GYRO_CAL_SAMPLES)
                 {
-                    imu.gyro_bias[i] = gyro[i] >> 8;
+                    /* Keep the pre-change rounding available only for paired replay. */
+                    imu.gyro_bias_dps[i] =
+                        legacy ? (gyro[i] >> 8) * GYRO_DPS_PER_COUNT_Q16 : gyro_bias_dps(gyro[i]);
                     imu.acc_g[i] = accel_correct(&imu.accel, i, acc[i] >> 8);
                 }
             }
-            if (n == 256)
+            if (n == GYRO_CAL_SAMPLES)
                 mpu_set_reference(&imu);
             continue;
         }

@@ -66,7 +66,7 @@ static void trace(const GY91_t *st)
            st->base_pa_q8, st->press_pa_q8, st->temp_c_x100, st->alt_cm, st->vz_cms, st->spi_errors,
            st->consec_spi_err);
     for (unsigned i = 0; i < 3; i++)
-        printf(" %d %d %d", st->gyro_bias[i], st->acc_g[i], st->gyr_dps[i]);
+        printf(" %d %d %d", st->gyro_bias_dps[i], st->acc_g[i], st->gyr_dps[i]);
     puts("");
 }
 
@@ -86,7 +86,9 @@ int main(void)
         assert(gy91_cal_step_500hz(&st) == (sample == 511));
     }
     assert(st.cal_ok && st.base_pa_q8 == 26339483U);
-    assert(st.gyro_bias[0] == 10 && st.gyro_bias[1] == -22 && st.gyro_bias[2] == -2);
+    /* Accepted window sums: 2689, -5524, -429 counts over 256 samples. */
+    assert(st.gyro_bias_dps[0] == 41974 && st.gyro_bias_dps[1] == -86226 &&
+           st.gyro_bias_dps[2] == -6696);
     assert(st.roll_deg == 832 && st.pitch_deg == 2711 && st.yaw_deg == 0);
     trace(&st);
     for (sample = 0; sample < 1200; sample++)
@@ -101,7 +103,7 @@ int main(void)
         }
         trace(&st);
     }
-    assert(st.roll_deg == 1738 && st.pitch_deg == 3135 && st.yaw_deg == 1247);
+    assert(st.roll_deg == 757 && st.pitch_deg == 2384 && st.yaw_deg == -251);
     assert(st.press_pa_q8 == 26339478U && st.temp_c_x100 == 2293);
     failed = true;
     assert(!gy91_update_imu_500hz(&st) && !gy91_update_baro_50hz(&st));

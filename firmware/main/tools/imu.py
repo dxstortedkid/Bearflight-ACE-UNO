@@ -14,6 +14,7 @@ import time
 HZ = 500
 FRAME = struct.Struct("<II7h3H")
 GYRO = 16.4
+GYRO_Q16 = 3996
 ACCEL = 4096
 TEMP = 333.87
 
@@ -109,6 +110,20 @@ def vector(values, scale=1):
     return " ".join(f"{v / scale:+.5f}" for v in values)
 
 
+def bias_code(mean):
+    """The 256-sample mean is exact in binary; round half steps away from zero."""
+    code = math.floor(abs(mean) * GYRO_Q16 + 0.5)
+    return -code if mean < 0 else code
+
+
+def quantized_bias(mean):
+    """Firmware bias expressed back in counts for the raw-window comparison."""
+    return bias_code(mean) / GYRO_Q16
+
+
+BIAS_MODES = (("legacy", math.floor), ("Q16.16", quantized_bias))
+
+
 def analyze(seconds, windows):
     n = len(seconds)
     width = min(30, n // 2)
@@ -118,7 +133,8 @@ def analyze(seconds, windows):
     delta = [b - a for a, b in zip(first, last)]
     bias = windows[0]
     print("First 256 gyro counts (mean):", vector(bias))
-    print("Firmware integer bias:", *map(math.floor, bias))
+    print("Legacy integer bias:", *map(math.floor, bias))
+    print("Firmware bias (Q16.16 deg/s codes):", *map(bias_code, bias))
     print(f"First vs last {width} s: temperature change {delta[3] / TEMP:+.3f} C")
     print("Accel change (mg):", vector(delta[:3], ACCEL / 1000))
     print("Gyro change (deg/s):", vector(delta[4:], GYRO))
@@ -127,9 +143,10 @@ def analyze(seconds, windows):
         z = [r[2] for r in seconds]
         if min(t) != max(t) and min(z) != max(z):
             print(f"One-second temperature vs accel Z correlation: {st.correlation(t, z):+.4f}")
-    for label, offsets in (("current", map(math.floor, bias)), ("fractional", bias)):
-        residual = [v - b for v, b in zip(last[4:], offsets)]
-        print(f"Final gyro residual ({label}, deg/s):", vector(residual, GYRO))
+    for label, fn in BIAS_MODES:
+        residual = [v - fn(b) for v, b in zip(last[4:], bias)]
+        print(f"Final gyro residual ({label}, deg/s):", vector(residual, GYRO),
+              f"norm {math.hypot(*residual) / GYRO:.5f}")
     print("Start s | mean temperature code | mean gyro counts | mean accel counts")
     for i in range(0, n, 60):
         row = average(seconds[i:i + 60])
@@ -141,7 +158,7 @@ def analyze(seconds, windows):
             if i + 30 > n - width:
                 continue
             trials = windows[i:i + 30]
-            for label, fn in (("current", math.floor), ("fractional", float)):
+            for label, fn in BIAS_MODES:
                 errors = [math.dist(list(map(fn, b)), last[4:]) / GYRO for b in trials]
                 print(f"{i:3d}..{i+29:3d} {label:10s} {st.median(errors):.5f}")
     return delta
@@ -156,7 +173,13 @@ def attitude(path):
                         "src/vertical/mahony.c", "-lm", "-o", exe], cwd=root, check=True)
         with path.open("rb") as source:
             bursts = b"".join(struct.pack(">7h", *f[2:9]) for _, f in samples(source))
-        output = subprocess.check_output([exe], input=bursts)
+        for label, args in (("legacy", ["--legacy"]), ("Q16.16", [])):
+            output = subprocess.check_output([exe, *args], input=bursts)
+            print(f"Gyro calibration: {label}")
+            report_attitude(output)
+
+
+def report_attitude(output):
     rows = [list(map(float, line.split())) for line in output.splitlines()]
     print("Final degrees: complementary R P Y | Mahony R P Y")
     print(vector(rows[-1][1:4]), "|", vector(rows[-1][4:]))

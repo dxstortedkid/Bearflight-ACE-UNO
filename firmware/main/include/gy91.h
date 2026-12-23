@@ -13,7 +13,7 @@ typedef struct {
     AccelProfile accel;
     int16_t  raw_acc[3];
     int16_t  raw_gyr[3];
-    int32_t  gyro_bias[3];
+    q16_t    gyro_bias_dps[3];
 
     q16_t    acc_g[3];
     q16_t    gyr_dps[3];

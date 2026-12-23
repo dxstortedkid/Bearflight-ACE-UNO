@@ -29,5 +29,5 @@ enum
 };
 void accel_begin(AccelCapture *c);
 int accel_sample(AccelCapture *c, const int16_t raw[3], const int16_t gyro[3],
-                 const int32_t bias[3]);
+                 const q16_t bias_dps[3]);
 bool accel_fit(const AccelCapture *c, AccelProfile *out);

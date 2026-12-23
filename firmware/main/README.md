@@ -91,7 +91,7 @@ cc -std=c11 -O2 -Wall -Wextra -Werror -Itests -Iinclude -Isrc \
 sha256sum /tmp/bearflight-gy91.trace
 ```
 
-The [fixture](tests/gy91.c) repeats 12 pairs of real MPU/BMP samples and 24 factory coefficient bytes captured on D4/D8. It injects movement during the first calibration window, resets the reference mid-run and checks failed transfers, missing BMP and frozen gyro samples. At extraction, all 1,201 numeric trace lines matched the pre-split `a637800` implementation with hardware calls replaced. Expected SHA-256 after the BMP280 correction: `7de9ecaf98916728cf4569fd5d73e61d8297200ff8b545dafc6d189173c18aec`.
+The [fixture](tests/gy91.c) repeats 12 pairs of real MPU/BMP samples and 24 factory coefficient bytes captured on D4/D8. It injects movement during the first calibration window, resets the reference mid-run and checks failed transfers, missing BMP and frozen gyro samples. At extraction, all 1,201 numeric trace lines matched the pre-split `a637800` implementation with hardware calls replaced. Expected SHA-256 with [fractional gyro calibration](imu.md#fractional-gyro-calibration): `57f4c808e2f5e77d494b0531ee856e67ace861e1f9b50d558aa0a58459029b7c`. The trace now reports gyro bias in Q16.16 °/s. The accelerometer and pressure columns match the previous trace.
 
 The original Z mean of 1.070 g led to the six-position check below. The original integer pressure reference was 102892.6 Pa; floating-point compensation on the captured samples gave 102888.4–102888.9 Pa. The later compensation change is described below.
 
@@ -115,7 +115,7 @@ The following keys work only with `RC=OFF` in `DISARMED` at 115200 baud. Keep th
 1. Press `a` with one axis vertical and the module stationary. Wait for `Accepted` and the list of missing faces. Each window uses 160 consecutive IMU updates (about 320 ms).
 2. Repeat in any order for ±X, ±Y and ±Z. Movement, excessive tilt or a failed read rejects the current window. Duplicate faces preserve the first reading. Press `x` to discard all pending readings without changing the active profile.
 3. Return to level, hold still and press `y`. A complete, plausible fit replaces the active profile in RAM and starts normal gyro and reference calibration. If the fit fails, press `x` and repeat. Reset restores the startup profile. Only `mik32v2-stored` accepts an explicit [save to EEPROM](settings.md).
-4. Press `v` to inspect active offsets (g), gains and filtered acceleration (g). Divide each signed Q16.16 value by 65536. `c` repeats gyro and reference calibration while keeping the active accelerometer profile.
+4. Press `v` to inspect active offsets (g), gains, gyro bias (°/s) and filtered acceleration (g). Divide each signed Q16.16 value by 65536. `c` repeats gyro and reference calibration while keeping the active accelerometer profile.
 
 The correction is `(raw / 4096 − offset) × gain` in board axes, after mounting rotation and before low-pass filtering. The initial attitude uses the same correction. The fit assumes independent axes. A tilted support or slow motion can bias the result even if the window passes.
 

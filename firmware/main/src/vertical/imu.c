@@ -7,6 +7,7 @@
 #include "uart.h"
 #include <stddef.h>
 #if IMU_MAHONY_TIMING
+#include "gyro.h"
 #include "mahony.h"
 #endif
 
@@ -61,7 +62,7 @@ int main(void)
         for (unsigned i = 0; i < 3; ++i)
         {
             acc[i] = frame.acc[i] * 16;
-            gyro[i] = frame.gyro[i] * 3996;
+            gyro[i] = gyro_rate_dps(frame.gyro[i], 0);
         }
         if (!mahony_update(&attitude, acc, gyro))
             faults |= 4;

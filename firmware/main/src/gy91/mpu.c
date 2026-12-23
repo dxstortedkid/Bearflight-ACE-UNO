@@ -1,8 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "sensors.h"
+#include "gyro.h"
 #include "rc.h"
-
-#define GYRO_LSB_Q16 (3996L)
 
 FORCE_INLINE q16_t wrap_deg_180(q16_t deg)
 {
@@ -155,7 +154,7 @@ RAM_FUNC bool mpu_update(GY91_t *st, const uint8_t rx[15])
     {
         st->raw_acc[i] = a[i];
         st->raw_gyr[i] = g[i];
-        q16_t gi = (q16_t)(g[i] - st->gyro_bias[i]) * GYRO_LSB_Q16;
+        q16_t gi = gyro_rate_dps(g[i], st->gyro_bias_dps[i]);
         q16_t ai = accel_correct(&st->accel, i, a[i]);
         st->gyr_dps[i] += q16_mul(IMU_LPF_ALPHA_Q16, gi - st->gyr_dps[i]);
         st->acc_g[i] += q16_mul(IMU_LPF_ALPHA_Q16, ai - st->acc_g[i]);

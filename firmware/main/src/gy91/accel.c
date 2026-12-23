@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "accel.h"
+#include "gyro.h"
 
 enum
 {
@@ -19,7 +20,7 @@ void accel_begin(AccelCapture *c)
 
 /* Return the accepted face (+X,-X,+Y,-Y,+Z,-Z), or a negative status. */
 int accel_sample(AccelCapture *c, const int16_t raw[3], const int16_t gyro[3],
-                 const int32_t bias[3])
+                 const q16_t bias_dps[3])
 {
     if (!c->remaining)
         return ACC_WAIT;
@@ -29,7 +30,8 @@ int accel_sample(AccelCapture *c, const int16_t raw[3], const int16_t gyro[3],
             c->low[i] = raw[i];
         if (raw[i] > c->high[i])
             c->high[i] = raw[i];
-        if (c->high[i] - c->low[i] > 128 || q16_abs(gyro[i] - bias[i]) > 50)
+        if (c->high[i] - c->low[i] > 128 ||
+            q16_abs(gyro_rate_dps(gyro[i], bias_dps[i])) > 50 * GYRO_DPS_PER_COUNT_Q16)
         {
             c->remaining = 0;
             return ACC_RETRY;

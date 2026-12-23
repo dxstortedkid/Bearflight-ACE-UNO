@@ -61,7 +61,7 @@ void console_accel_step(App *app, bool valid)
         uart_puts("[ACC] Interrupted\n");
         return;
     }
-    int result = accel_sample(c, imu->raw_acc, imu->raw_gyr, imu->gyro_bias);
+    int result = accel_sample(c, imu->raw_acc, imu->raw_gyr, imu->gyro_bias_dps);
     if (result == ACC_WAIT)
         return;
     if (result == ACC_RETRY)
@@ -105,6 +105,7 @@ static void accel_command(App *app, char key)
     {
         print_axes("[ACC] offset Q16", app->imu.accel.offset);
         print_axes("[ACC] gain Q16", app->imu.accel.gain);
+        print_axes("[GYRO] bias dps Q16", app->imu.gyro_bias_dps);
         print_axes("[ACC] filtered g Q16", app->imu.acc_g);
     }
     else if (key == 'a' && !c->remaining && c->mask != 0x3f)

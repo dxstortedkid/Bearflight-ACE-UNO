@@ -20,6 +20,9 @@ def frame(n, fault=0, offset=0, frozen=False):
 trace = b"".join(frame(n) for n in range(1000))
 rows, windows = imu.summarize(io.BytesIO(trace))
 assert windows == [(-3, 5, -1.5)] * 2
+assert imu.quantized_bias(-1.5) == -1.5
+assert imu.quantized_bias(32 / 256) == 500 / 3996
+assert imu.quantized_bias(-32 / 256) == -500 / 3996
 assert imu.analyze(rows, windows) == [0, 0, 1, 1, 0, 0, 0]
 for bad in (b"", trace[:-1], trace[:-28], frame(1), frame(0, 1), frame(0, 2),
             frame(0) + frame(1, offset=200), frame(0) + frame(2),

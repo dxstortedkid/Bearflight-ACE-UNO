@@ -34,7 +34,7 @@ These are sensor axes with hardware filtering, before mounting rotation, bias su
 
 ## Interpretation
 
-Compare first and last 30 s means at fixed orientation. Axis changes include any movement, noise and environmental changes. The first 256 gyro readings approximate the application's 512 ms calibration with the default mounting. Arithmetic right shift of the signed sum rounds toward negative infinity. Compare this with keeping the fractional mean. The reported residual is the final raw mean minus the candidate bias, before software filtering.
+Compare first and last 30 s means at fixed orientation. Axis changes include any movement, noise and environmental changes. The first 256 gyro readings approximate the application's 512 ms calibration with the default mounting. The legacy arithmetic right shift of the signed sum rounds toward negative infinity. The tool compares this with the current Q16.16 bias. For each axis the reported residual is the final raw mean minus the candidate bias expressed in counts, divided by 16.4, before software filtering.
 
 For longer traces each group uses 30 separate 256-sample calibrations starting one second apart. Score each against the same final 30 s gyro mean using the Euclidean norm of the three rate errors. The median reduces sensitivity to a single noisy calibration. These are windows from one warm-up, not independent power cycles.
 
@@ -62,7 +62,46 @@ The first gyro calibration mean was +9.75391 / −20.94531 / −3.87109 counts. 
 | 120–149 | 0.07234 | 0.01782 |
 | 300–329 | 0.07234 | 0.01626 |
 
-An unconditional delay alone did not improve the median integer result in these windows. Test fractional calibration across independent starts. For repeatable bench measurements allow several minutes of settling and inspect the norm. No automatic startup delay or thermal correction was added.
+The fractional column above used the unquantized mean. Rounding the bias to Q16.16 changes the 120–149 s entry to 0.01783 °/s; the other displayed entries are unchanged. An unconditional delay alone did not improve the median integer result in these windows. For repeatable bench measurements allow several minutes of settling and inspect the norm. No automatic startup delay or thermal correction was added.
+
+## Fractional gyro calibration
+
+On 2026-12-24 the [application](src/gy91/calibration.c) switched to scaling the full 256-sample sum with a signed 64-bit intermediate. The [conversion](include/gyro.h) rounds `sum × 3996 / 256` to the nearest Q16.16 °/s code, with ties away from zero. The earlier implementation discarded up to 255/256 of one count before scaling, adding up to 0.0608 °/s to a corrected rate. A tick now computes `raw × 3996 − bias` before the existing low-pass filter. The gain, sample count, spread check and filter weights remain unchanged. The six-face capture uses the same corrected rate for its 50-count motion threshold.
+
+The bias is kept in RAM. With `RC=OFF` and `DISARMED`, `v` reports `[GYRO] bias dps Q16` in XYZ order. Divide by 65536 for °/s. Keep still and use `c` to repeat calibration. The [EEPROM profile](settings.md) holds only accelerometer coefficients.
+
+```sh
+cc -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/gyro.c -o /tmp/bearflight-gyro
+/tmp/bearflight-gyro
+python tools/imu.py startup.bin --attitude
+```
+
+The [arithmetic test](tests/gyro.c) checks all 16,776,961 possible sums, both signs of half-step rounding, opposite rails and all constant input codes. The [GY-91 fixture](tests/gy91.c) checks the first accepted window after motion. An independent host calculation matched the three rates and angles for all 1,200 subsequent updates.
+
+### Paired replay
+
+Both runs of `--attitude` use exactly the same raw data and filters. The legacy option reproduced every one-second output line from the pre-change host program on all three recordings (309,000 input frames). Values below use the first calibration only. For the residual norm, the final comparison windows were 30, 4 and 5 s respectively.
+
+| Stationary recording | Rate residual norm, legacy → Q16.16 (°/s) | Final complementary yaw (°) | Final Mahony yaw (°) |
+| --- | ---: | ---: | ---: |
+| Startup, 600 s | 0.12233 → 0.07791 | +6.208 → +1.499 | +6.170 → +2.144 |
+| Warm, 8 s | 0.04330 → 0.02550 | +0.121 → +0.016 | +0.173 → +0.062 |
+| Timing, 10 s | 0.04034 → 0.01271 | +0.093 → −0.109 | +0.157 → −0.048 |
+
+![Yaw from the same stationary MPU recording with both calibrations](../../docs/assets/gyro-bias.svg)
+
+The vector residual decreased on each recording. The short timing run had a slightly larger absolute complementary yaw at the end. The 4.45× ratio from the 300–329 s calibration group describes that group's median rate error only. Temperature, calibration noise and fixed-point integration still affect yaw. No in-flight accuracy claim follows from these stationary tests.
+
+### Receiver-free hardware check, 2026-12-24
+
+Two separate starts of `mik32v2-stored` with the board stationary, 300 UART reports each. Yaw has 0.1° display resolution. The new image used 11,364 B RAM and 20,436 B flash (+80 B RAM, +116 B flash). Both images reported `DISARMED`, `RC=OFF`, `PRE=0x22` and four STOP commands throughout.
+
+| Image | Ticks | Yaw change (°) | Work min/mean/max (µs) | Period (µs) | Critical peak (µs) | Late / overruns / SPI errors |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `951008e` | 29,994 | +1.8 | 190 / 220 / 735 | 1998–2002 | 221 | 0 / 0 / 0 |
+| Q16.16 | 29,992 | −0.4 | 193 / 223 / 761 | 1998–2002 | 221 | 0 / 0 / 0 |
+
+The new startup bias codes were `{40897, -87178, -12737}` and changed to `{40288, -86835, -12519}` after `c`. The accelerometer offsets and gains matched the EEPROM profile before and after the retest. These measurements include telemetry and separate sensor starts. Armed timing and live i-BUS traffic remain untested.
 
 ## Quaternion comparison
 
@@ -76,7 +115,7 @@ python tools/imu.py startup.bin --attitude
 PLATFORMIO_BUILD_FLAGS=-DIMU_MAHONY_TIMING=1 pio run -e mik32v2-imu
 ```
 
-The [host replay](tools/attitude.c) uses the recorded burst, the original sensor orientation, individual bench coefficients, integer startup gyro bias and the application MPU filters. Both algorithms receive the same filtered vectors. Over 570 one-second snapshots after 30 s, roll/pitch SD was 0.02935/0.02073° for the complementary filter and 0.02223/0.02037° for Mahony. Final yaw was +6.21° and +6.17° respectively. This stationary comparison measures variation. It cannot establish attitude accuracy in motion.
+The [host replay](tools/attitude.c) uses the recorded burst, the original sensor orientation, individual bench coefficients and the application MPU filters. Both algorithms receive the same filtered vectors for each bias mode. With the legacy bias, over 570 one-second snapshots after 30 s, roll/pitch SD was 0.02935/0.02073° for the complementary filter and 0.02223/0.02037° for Mahony. With Q16.16 bias the corresponding values were 0.02935/0.02074° and 0.02293/0.02049°. This stationary comparison measures variation. It cannot establish attitude accuracy in motion.
 
 On the board the optional timing image ran the quaternion update on scaled, uncalibrated data for 5,000 ticks (1995–2000 µs, no faults). Peak **whole recorder tick** work was 527 µs, including sampling and packet construction. This build used 5,220 B RAM and 9,104 B flash. It sets fault bit 4 if the filter rejects an input. The flight images continue to use the complementary filter.
 

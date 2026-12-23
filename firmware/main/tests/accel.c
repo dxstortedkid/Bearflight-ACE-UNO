@@ -3,7 +3,7 @@
 #include <assert.h>
 
 static const int16_t gyro[3] = {10, -22, -1};
-static const int32_t bias[3] = {10, -22, -1};
+static const q16_t bias[3] = {39960, -87912, -3996};
 
 /* Preserve the measured primary-axis sums; synthesize the individual samples. */
 static int capture(AccelCapture *c, unsigned face)
@@ -38,6 +38,13 @@ int main(void)
         assert(accel_sample(&c, raw, gyro, bias) == (i == 159 ? ACC_RETRY : ACC_WAIT));
     accel_begin(&c);
     assert(accel_sample(&c, raw, raw, bias) == ACC_RETRY && !c.mask);
+    /* With +10.5 counts of bias, +60 is within the 50-count limit, -40 is outside. */
+    const q16_t fractional[3] = {41958, -87912, -3996};
+    int16_t turn[3] = {60, -22, -1};
+    accel_begin(&c);
+    assert(accel_sample(&c, raw, turn, fractional) == ACC_WAIT);
+    turn[0] = -40;
+    assert(accel_sample(&c, raw, turn, fractional) == ACC_RETRY);
     for (int face = 5; face >= 0; --face)
     {
         assert(!accel_fit(&c, &p) && p.offset[2] == 0);

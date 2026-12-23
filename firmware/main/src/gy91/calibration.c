@@ -1,6 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "sensors.h"
+#include "gyro.h"
 #include "rc.h"
+
+_Static_assert(GYRO_CAL_SAMPLES == 256, "Accel averaging and BMP sum bounds require 256 samples");
 
 static struct
 {
@@ -80,7 +83,7 @@ RAM_FUNC bool calibration_sample(GY91_t *st, bool bus_ok, const uint8_t rx[15])
             ++s_cal.cnt_p;
         }
     }
-    if (++s_cal.sample < 256U)
+    if (++s_cal.sample < GYRO_CAL_SAMPLES)
         return false;
 
     /* Restart a moving window and wait for 256 stable samples. */
@@ -95,7 +98,7 @@ RAM_FUNC bool calibration_sample(GY91_t *st, bool bus_ok, const uint8_t rx[15])
 
     for (int k = 0; k < 3; k++)
     {
-        st->gyro_bias[k] = s_cal.sg[k] >> 8;
+        st->gyro_bias_dps[k] = gyro_bias_dps(s_cal.sg[k]);
         st->gyr_dps[k] = 0;
         st->acc_g[k] = accel_correct(&st->accel, k, s_cal.sa[k] >> 8);
         st->prev_raw_gyr[k] = s_cal.last_g[k];
