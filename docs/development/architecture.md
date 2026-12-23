@@ -4,7 +4,9 @@
 
 The [development branch](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/refactor/app/firmware/main) contains the application refactor. The [v4.6 tag](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/v4.6/firmware/main) preserves the flight-tested original. The refactor has a receiver-free bench baseline only.
 
-**Next task:** investigate the barometric baseline shift with a synchronized independent reference. The [500 Hz replay](../../firmware/main/vertical.md#full-rate-recording-and-replay) matched all 98,302 ticks. Lower gains reduced stationary variation, but height accuracy did not hold on the independent chair transfer. Keep the estimator isolated from flight control. The [six-position accelerometer calibration](../../firmware/main/README.md#six-position-accelerometer-calibration) supports RAM updates in receiver-free diagnostics. Persistent storage and a full on-board UART calibration run remain pending. Repeat timing measurements with `mik32v2-ibus` once replacement hardware is available.
+**Next task:** compare two synchronized pressure sensors at fixed height. The [stationary and airflow tests](../../firmware/main/vertical.md#fixed-height-measurements-2026-12-23) measured 31 cm of apparent descent at rest. Paper fanning cooled the BMP280 repeatedly, but the pressure response varied. Retain mode A. Keep the experimental estimator isolated from flight control. The [500 Hz replay](../../firmware/main/vertical.md#full-rate-recording-and-replay) matched all 98,302 ticks. Lower gains reduced stationary variation, but height accuracy did not hold on the independent chair transfer.
+
+The [six-position accelerometer calibration](../../firmware/main/README.md#six-position-accelerometer-calibration) supports RAM updates in receiver-free diagnostics. Persistent storage and a full on-board UART calibration run remain pending. Repeat timing measurements with `mik32v2-ibus` once replacement hardware is available.
 
 ### Completed checkpoints
 

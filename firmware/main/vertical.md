@@ -9,10 +9,58 @@ Build `pio run -e mik32v2-vertical` from `firmware/main`. Flash `.pio/build/mik3
 At 50 Hz the console sends:
 
 ```text
-V n baro_ok valid H Vz H_q8 Vz_q8 Az_q8 bias_q8 roll_q8 pitch_q8
+V n baro_ok valid H Vz H_q8 Vz_q8 Az_q8 bias_q8 roll_q8 pitch_q8 P_q8 T_x100
 ```
 
 `n` counts 20 ms slots since calibration started. `baro_ok` indicates a successful read, which may repeat the previous conversion. `valid` indicates an initialized estimate. `H` and `Vz` are the barometer-only height (cm) and speed (cm/s). Divide `_q8` fields by 256 for estimated height, speed, projected acceleration before bias subtraction (cm/s²), estimated bias (cm/s²), roll and pitch (degrees). Positive vertical values point up. `[STAT]` reports the maximum post-calibration tick work in microseconds, late finishes and SPI errors.
+
+The final two fields are filtered absolute pressure in 1/256 Pa and BMP280 die temperature in 0.01 °C. These fields are specific to the text console; the binary recorder format is unchanged.
+
+## Stationary pressure and airflow tests
+
+Use the text bench at 115200 baud. Keep the module stationary, clear of direct sunlight and away from moving cables. From `firmware/main` with Python 3.10+ and pyserial:
+
+```sh
+python tools/baro.py still.log --capture /dev/ttyUSB0
+python tools/baro.py fan.log --capture /dev/ttyUSB0 --fan
+# Repeat with the LED alone. Do not fan the sensor during this run.
+python tools/baro.py control.log --capture /dev/ttyUSB0 --fan
+python tools/baro.py still.log
+python tools/baro.py fan.log
+python tests/baro.py
+```
+
+Use a new file for each capture. For longer stationary tests use `--seconds N` (default 190 s, minimum 30 s). The first 10 s are excluded. Compare the first and last 10 s of the remaining window and examine both pressure and temperature averaged over 1 s. The tool reports Pearson correlation on these averages and their first differences. A common time trend can produce a large correlation. Temperature describes the die; the setup has no independent reference for ambient pressure or temperature.
+
+`--fan` sends `f` after 15 s. The user LED on P2.7 flashes at 2.5 Hz for three 10 s intervals with 20 s pauses. Fan the air gently across the sensor with a sheet of paper about 30 cm away only while the LED flashes. Keep hands away from the board and avoid breathing onto it. Leave the stand untouched for 15 s after the last interval. `[AIR] n` marks the first cue. Reset or reflash if the board does not respond; the binary image ignores keys. An interrupted or faulty log should be discarded and recorded again.
+
+For each cue, average the 10 s before it, the 10 s during it and a 10 s control starting 5 s after it ends. The pressure difference is the cue mean minus 60% of the earlier control and 40% of the later one. These weights interpolate linearly between the control midpoints. Convert the difference to apparent height using −8.43 cm/Pa. The LED marks the requested interval; air speed and operator reaction are unmeasured.
+
+### Fixed-height measurements, 2026-12-23
+
+The uncovered module stayed on the floor, powered over USB. In the 190 s stationary run, the first and last 10 s means after settling were 102961.411 and 102965.085 Pa. The corresponding mean barometer heights were −14.04 and −45.00 cm. **The pressure change alone accounts for a 31 cm apparent descent.** The largest single 20 ms change in filtered pressure was 0.086 Pa. The shift accumulated over many samples.
+
+Moving a 10 s averaging window forward in 1 s steps gave apparent changes of −26.76 to +17.07 cm for pairs 30 s apart, −32.61 to +9.86 cm at 60 s and −37.96 to +6.87 cm at 90 s. These overlapping windows describe one trace. A similar error is possible over the duration of a chair transfer even with the stand stationary.
+
+Die temperature rose by 0.391 °C between the same endpoint windows. Pearson correlation between the 180 one-second pressure and temperature means was +0.654; for their first differences it was +0.033. The run started after a serial reset with the module already powered. Neither the common trend nor the small correlation of short-term changes identifies a thermal coefficient.
+
+![Filtered pressure and die temperature with the stand fixed](../../docs/assets/bmp280-drift.svg)
+
+Each trace is relative to its own first 10 s mean. The temperature scale differs for the longer stationary run. The three timed runs used the same LED sequence. For the paper runs the operator was asked to fan sideways at about two strokes per second. The middle timed run used the LED alone.
+
+The primary comparison uses the interpolated pressure during each cue. An **exploratory** second comparison subtracts the last 5 s mean before a cue from the first 5 s mean after it. This window was chosen after seeing the first fan run and fixed before the LED control and repeat. It includes any ongoing drift. The stationary recording gave −1.634 to +1.567 Pa for the primary comparison and −1.698 to +3.136 Pa for the second when the same windows were moved in 1 s steps.
+
+| Run | During cue: pressure difference (Pa) | After vs before: apparent height change (cm) | After vs before: die temperature change (°C) |
+| --- | --- | --- | --- |
+| Paper fan | −0.385 / −0.573 / +0.193 | −19.02 / −25.89 / −18.93 | −0.087 / −0.043 / −0.063 |
+| LED only | +0.175 / +0.209 / +0.371 | −8.18 / +10.57 / +7.11 | +0.016 / +0.023 / +0.016 |
+| Paper fan repeat | −0.489 / +0.585 / −0.268 | +11.94 / −4.90 / −5.31 | −0.093 / −0.061 / −0.075 |
+
+Die temperature fell after all six paper fan cues and rose after all three LED-only cues. The apparent descent in the first fan run failed to repeat. Both pressure comparisons stayed within the ranges seen at rest. These data show cooling but do not establish how much airflow or temperature contributed to the floor shift. The filters can attenuate short gusts. Propeller wash and protective foam remain untested.
+
+**Verification:** 9,500 stationary reports plus 5,001 per timed run, all consecutive with successful reads and valid estimates. The 490 timing reports showed zero late finishes and SPI errors. Peak reported work was 723 / 747 / 745 / 745 µs in recording order. The text stream has no CRC and timing counters update once per second. The host test checks the capture sequence, window alignment, a known pressure pulse on a linear ramp and invalid logs. The calibrated application was restored and reached `DISARMED` with `RC=OFF`, `PRE=0x22`.
+
+**Next check:** log a second, stationary pressure sensor at the same height, away from the directed airflow and synchronized with the bench. Compare the pressure difference during still and fan intervals, then swap sensor positions. A common shift would support an ambient contribution. Keep mode A and the observer gains unchanged pending that comparison.
 
 ## Algorithm
 

@@ -39,6 +39,8 @@ static void report(uint32_t tick, const GY91_t *imu, const Vertical *v, bool fre
     field(v->bias_cms2 / 256);
     field(imu->roll_deg / 256);
     field(imu->pitch_deg / 256);
+    field(imu->press_pa_q8);
+    field(imu->temp_c_x100);
     uart_putc('\n');
 }
 #endif
@@ -66,7 +68,8 @@ int main(void)
     uint32_t sequence = 0;
     uart_puts("[BFV1]\n");
 #else
-    uart_puts("V n baro_ok valid H Vz H_q8 Vz_q8 Az_q8 bias_q8 roll_q8 pitch_q8\n");
+    unsigned air_slots = 0;
+    uart_puts("V n baro_ok valid H Vz H_q8 Vz_q8 Az_q8 bias_q8 roll_q8 pitch_q8 P_q8 T_x100\n");
 #endif
     uart_flush();
     uint32_t deadline = time_us(), late = 0, peak = 0;
@@ -77,11 +80,16 @@ int main(void)
             uart_pump();
 #if !VERTICAL_RECORD
             char key;
-            if (uart_getc(&key) && key == 'z' && imu.cal_ok)
+            if (uart_getc(&key) && imu.cal_ok && !air_slots)
             {
-                gy91_reset_zero(&imu);
-                v = (Vertical){0};
-                uart_puts("[ZERO]\n");
+                if (key == 'z')
+                {
+                    gy91_reset_zero(&imu);
+                    v = (Vertical){0};
+                    uart_puts("[ZERO]\n");
+                }
+                else if (key == 'f')
+                    air_slots = 1;
             }
 #endif
         }
@@ -116,6 +124,19 @@ int main(void)
             if (fresh && ok)
                 vertical_correct(&v, imu.alt_cm);
 #if !VERTICAL_RECORD
+            /* Three 10 s cues with 20 s pauses, timed by the 50 Hz sensor slots. */
+            if (air_slots)
+            {
+                unsigned slot = air_slots - 1;
+                if (!slot)
+                {
+                    uart_puts("[AIR]");
+                    field(tick / 10);
+                    uart_putc('\n');
+                }
+                board_led_write(slot % 1500 < 500 && slot % 20 < 10);
+                air_slots = slot == 3500 ? 0 : air_slots + 1;
+            }
             report(tick, &imu, &v, fresh);
 #endif
         }

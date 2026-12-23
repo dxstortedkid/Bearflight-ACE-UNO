@@ -19,3 +19,5 @@ build/
 *.o
 *.hex
 *.bin
+/firmware/main/recordings/
+/firmware/main/*.log

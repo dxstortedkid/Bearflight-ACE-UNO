@@ -160,6 +160,8 @@ The measured changes were +60.9 and −33.7 cm. The two floor means differed by 
 
 The software pressure filter alone reaches 90% of an ideal step after 36 updates (0.72 s at 50 Hz). Manual motion, sensor filtering and polling are additional factors. Without a synchronized height reference, this run cannot isolate latency or overshoot. Repeat with shorter alternating holds and a reference for the start and end of motion before tuning.
 
+The [fixed-height test](vertical.md#stationary-pressure-and-airflow-tests) later reproduced a 31 cm apparent descent with the stand untouched. Compare pressure changes over the duration of a transfer before interpreting the height difference.
+
 ### BMP280 filter comparison
 
 The bench procedure uses a temporary sensor-only image with no ESC initialization. Sample the IMU at 500 Hz and log compensated pressure and motion at 50 Hz. To change the BMP280 settings, enter sleep, wait 60 ms, write `config` and `ctrl_meas`, wait 60 ms and verify both registers. Keep temperature oversampling at ×2 and standby at 0.5 ms.
