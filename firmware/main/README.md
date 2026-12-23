@@ -33,8 +33,20 @@ The [ESC tester](../component-tests/esc-dshot/) owns keyboard motor tests. It pr
 | [console.c](src/console.c) | Startup messages, diagnostics, calibration and E-stop acknowledgement requests |
 | [fsm.c](src/fsm.c) | State transitions and fault handling from an input snapshot without driver calls |
 | [telemetry.c](src/telemetry.c) | Periodic status line and receiver polling between groups of fields |
+| [ctrl.c](src/ctrl.c) | Throttle slew, idle handling, angle-to-rate targets and three rate PIDs |
+| [mixer.c](src/mixer.c) | Quad-X allocation, common throttle shift and output clipping |
 
 `flight_run` owns the deadline. It services serial input between ticks, then measures `flight_step` separately from the barometer, telemetry and LED work in `background_step`. The periodic `L` and `C` fields cover the critical step only.
+
+### Controller regression
+
+The [host test](tests/ctrl.c) covers motor stop, idle, integral clamps, saturation, throttle slew and alternating angle/rate requests. A deterministic 50,000-tick simulation matched `460b88f` byte for byte for the four motor commands, three controller outputs, three integrals and filtered throttle. The integrator has a fixed clamp; the mixer does not feed clipping back into it. No gains changed. This does not test physical outputs, stability or armed timing.
+
+```sh
+cc -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/ctrl.c src/ctrl.c src/mixer.c -o /tmp/bearflight-ctrl
+/tmp/bearflight-ctrl | sha256sum
+# 9e389ed224e4839b4ee7b90a56291c6b9b8f01c43ac54a4a30bdbf6f9d373b1b
+```
 
 ## Timing profile
 
