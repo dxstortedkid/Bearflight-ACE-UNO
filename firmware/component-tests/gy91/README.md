@@ -33,7 +33,7 @@ Wait three seconds after opening the port. The console is silent until you press
 | --- | --- |
 | `?` | Show help |
 | `i` | Print IDs from the last probe |
-| `p` | Probe both chips again and clear the stored offsets |
+| `p` | Probe both chips again and clear the gyro offsets |
 | `r` | Print one reading |
 | `s` | Toggle continuous readings, roughly four per second |
 | `c` | Estimate gyro zero offsets while the board is stationary |
@@ -61,7 +61,21 @@ Both `r` and `s` show raw counts and converted readings from the same samples.
 - `GYR (deg/s)` uses bias-corrected counts at 16.4 counts per degree per second (±2000 °/s).
 - `BARO` uses the barometer's factory coefficients to compensate both readings. Temperature is the sensor die temperature, not necessarily ambient air temperature. Pressure is absolute, not sea-level corrected.
 
-The tester does not calibrate the accelerometer or read a magnetometer.
+The tester does not read a magnetometer.
+
+## Six-position accelerometer profile
+
+`pio run` keeps nominal scaling. `pio run -e calibrated` builds `.pio/build/calibrated/firmware.hex` for the specific MPU-6500 measured on 2026-12-23. This image adds `ACC calibrated (g)` alongside the original readings. The [profile](include/accel_profile.h) is compiled into the tester only. Neither `p` nor `c` changes it.
+
+For each sensor axis, hold the module stationary with the axis pointing up and then down. Record the mean raw count for that axis in each position. The bench run used 160 readings per position at ±8 g. For means P and N, use offset = (P + N)/2 and counts/g = (P − N)/2. Correct each reading as (raw − offset) / counts per g.
+
+| Axis | P (counts) | N (counts) | Offset (counts) | Counts/g |
+| --- | ---: | ---: | ---: | ---: |
+| X | 4128.19375 | -4083.11875 | 22.54 | 4105.66 |
+| Y | 4111.58750 | -4110.98750 | 0.30 | 4111.29 |
+| Z | 4379.85000 | -3878.83750 | 250.51 | 4129.34 |
+
+The positive Z offset accounts for most of the excess upright reading. On a fresh +Z series of 160 readings, the magnitude of the mean acceleration vector changed from 1.0698 g to 1.0005 g. The other five positions were used for fitting only. Alignment, cross-axis sensitivity and temperature dependence remain unverified. For another sensor, repeat the measurements and replace both arrays in hundredths of a count before using this build.
 
 ## Bench findings and troubleshooting
 

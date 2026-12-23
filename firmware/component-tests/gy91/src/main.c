@@ -8,6 +8,9 @@
 #include "mik32_hal_pcc.h"
 #include "mik32_hal_usart.h"
 #include "spi.h"
+#if GY91_BENCH_PROFILE
+#include "accel_profile.h"
+#endif
 
 static USART_HandleTypeDef uart = {.Instance = UART_0,
                                    .transmitting = Enable,
@@ -180,6 +183,15 @@ static void sample(gy91_t *m)
         vector("GYR raw:", s.gyro, 0);
         vector("GYR corrected:", s.gyro, m->bias);
         physical_vector("ACC (g):", s.accel, 0);
+#if GY91_BENCH_PROFILE
+        text("ACC calibrated (g):");
+        for (unsigned i = 0; i < 3; ++i)
+        {
+            text(" ");
+            decimal(accel_mg(s.accel[i], i), 1000);
+        }
+        text("\r\n");
+#endif
         physical_vector("GYR (deg/s):", s.gyro, m->bias);
     }
     else
