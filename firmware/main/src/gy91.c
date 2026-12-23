@@ -75,11 +75,19 @@ bool gy91_init(GY91_t *st)
     if (st->bmp_ok)
     {
         uint8_t tx[25] = {(uint8_t)(BMP_CALIB_00 | SPI_READ)}, rx[25] = {0};
-        gy91_transfer(DEV_BMP, tx, rx, 25U);
-        bmp_load_coefficients(&rx[1]);
-        reg_write(DEV_BMP, BMP_CONFIG, 0x10U);
-        reg_write(DEV_BMP, BMP_CTRL_MEAS, 0x57U);
-        delay_us(40000U);
+        if (!gy91_transfer(DEV_BMP, tx, rx, 25U))
+        {
+            st->spi_errors++;
+            st->bmp_ok = false;
+        }
+        else
+            st->bmp_ok = bmp_load_coefficients(&rx[1]);
+        if (st->bmp_ok)
+        {
+            reg_write(DEV_BMP, BMP_CONFIG, 0x10U);
+            reg_write(DEV_BMP, BMP_CTRL_MEAS, 0x57U);
+            delay_us(40000U);
+        }
     }
 #else
     st->bmp_chip_id = 0x00U;
@@ -110,6 +118,7 @@ void gy91_reset_zero(GY91_t *st)
     st->base_pa_q8 = st->press_pa_q8;
     st->alt_cm = 0;
     st->vz_cms = 0;
+    st->vz_q8 = st->pressure_remainder = 0;
 }
 
 RAM_FUNC bool gy91_update_imu_500hz(GY91_t *st)

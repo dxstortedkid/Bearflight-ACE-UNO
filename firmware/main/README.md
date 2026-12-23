@@ -75,9 +75,9 @@ cc -std=c11 -O2 -Wall -Wextra -Werror -Itests -Iinclude -Isrc \
 sha256sum /tmp/bearflight-gy91.trace
 ```
 
-The [fixture](tests/gy91.c) repeats 12 pairs of real MPU/BMP samples and 24 factory coefficient bytes captured on D4/D8. It injects movement during the first calibration window, resets the reference mid-run and checks failed transfers, missing BMP and frozen gyro samples. All 1,201 numeric trace lines matched the pre-split `a637800` implementation with hardware calls replaced. Expected SHA-256: `e705f90c9bef4f4970ebd3847ce3cface0f291420962af0e5188d86df47fcbfd`.
+The [fixture](tests/gy91.c) repeats 12 pairs of real MPU/BMP samples and 24 factory coefficient bytes captured on D4/D8. It injects movement during the first calibration window, resets the reference mid-run and checks failed transfers, missing BMP and frozen gyro samples. At extraction, all 1,201 numeric trace lines matched the pre-split `a637800` implementation with hardware calls replaced. Expected SHA-256 after the BMP280 correction: `7de9ecaf98916728cf4569fd5d73e61d8297200ff8b545dafc6d189173c18aec`.
 
-The observed Z mean was 1.070 g in one orientation. Check all six orientations before changing scale or offset. The integer pressure reference was 102892.6 Pa; floating-point compensation on the captured samples gave 102888.4–102888.9 Pa. The split preserves this difference. Neither calculation establishes absolute sensor accuracy.
+The original Z mean of 1.070 g led to the six-position check below. The original integer pressure reference was 102892.6 Pa; floating-point compensation on the captured samples gave 102888.4–102888.9 Pa. The later compensation change is described below.
 
 ### Board retest after extraction
 
@@ -111,6 +111,34 @@ cc -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/accel.c src/gy91/accel.c -
 The host test synthesizes samples preserving the measured primary-axis sums. A separate console replay of the original 960 readings accepted all six faces and applied the fit. Q16.16 truncation changed the Y gain by one unit versus the rounded bench profile. The default GY-91 replay digest remained unchanged.
 
 On 2026-12-23 the calibrated D4/D8 image used 9,836 B RAM and 17,252 B flash. The board accepted +Z, rejected a duplicate and an incomplete fit, cleared pending measurements and retained the compiled profile through `c`. A filtered Z reading after `c` was 65530/65536 g. With telemetry enabled, 7,503 disarmed ticks took 187/199/559 µs min/mean/max, period 1998–2002 µs, with zero late ticks, overruns or SPI errors. Full six-face UART application was tested on the host only.
+
+## BMP280 compensation and filters
+
+The [driver](src/gy91/bmp280.c) uses the Bosch BMP280 data sheet §3.11.3 integer equations with 64-bit intermediates and Q24.8 pressure. The earlier calculation discarded fractional gain before division. On the first captured pair (P=350806, T=518704), the old result was 102892.488 Pa, the revised result 102888.352 Pa and the double calculation 102888.372 Pa. An additive offset would not account for the variation with temperature.
+
+The [host test](tests/bmp280.c) checks Bosch's example (25.08 °C, 25767233/256 Pa), invalid data, a symmetric pressure step and a grid with the bench trim. Of the synthetic ADC pairs, 43,515 fell within the comparison interval of 30100–109900 Pa. Maximum absolute differences from double precision were 6.390 Pa before and 0.071 Pa after, rounded up. This measures numerical agreement only.
+
+```sh
+cc -std=c11 -O2 -Wall -Wextra -Werror -Iinclude -Isrc tests/bmp280.c src/gy91/bmp280.c -o /tmp/bearflight-bmp
+/tmp/bearflight-bmp
+```
+
+### Stationary bench, 2026-12-23
+
+A temporary instrumented build logged 1,750 D8 register reads in 35 s. The first 250 were excluded. The 50 Hz polling rate includes repeated values: 1,314 of 1,749 consecutive pairs had identical ADC codes. The sensor uses normal mode, ×2 temperature and ×16 pressure oversampling, with a requested internal IIR coefficient of 16. The following comparison uses the original board output and host replay of the same ADC sequence. Standard deviations include environmental changes and drift.
+
+| Metric over 30 s | Original | Revised |
+| --- | ---: | ---: |
+| Maximum absolute difference vs double (Pa) | 3.158 | 0.053 |
+| Pressure standard deviation before software filtering (Pa) | 1.055 | 0.647 |
+| Filtered pressure standard deviation (Pa) | 0.909 | 0.560 |
+| Relative height standard deviation (cm) | 7.31 | 4.75 |
+| Mean vertical speed (cm/s) | −3.20 | +0.26 |
+| Vertical speed standard deviation (cm/s) | 9.79 | 6.89 |
+
+The pressure filter carries fractional changes between polls. Vertical speed now uses filtered pressure increments before rounding height to whole centimetres. Signed division removes the old downward rounding bias. Replaying only the revised filters on the old compensated pressure gave +0.036 cm/s mean speed. The 1/16 and 1/8 filter weights and local 8.43 cm/Pa approximation are unchanged. The rate estimate assumes successful reads at 20 ms intervals. No independent pressure standard or controlled vertical motion was used.
+
+The final `mik32v2-calibrated` image (10,544 B RAM, 18,016 B flash) ran 15,098 disarmed ticks with telemetry, `RC=OFF`, 186/208/665 µs work min/mean/max, 1998–2002 µs period and zero late ticks, overruns or SPI errors. After `z`, 151 telemetry heights ranged from −30 to +3 cm (standard deviation 6.63 cm) in this separate run. Recalibration succeeded. Recheck UART1 timing under live i-BUS traffic before flight.
 
 ## Hardware boundary
 

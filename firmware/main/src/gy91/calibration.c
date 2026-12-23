@@ -104,12 +104,10 @@ RAM_FUNC bool calibration_sample(GY91_t *st, bool bus_ok, const uint8_t rx[15])
     if (s_cal.cnt_p > 0U)
     {
         rc_rx_pump();
-        st->base_pa_q8 = s_cal.sum_p / s_cal.cnt_p;
-        st->press_pa_q8 = st->base_pa_q8;
-        st->press_pa = (st->base_pa_q8 + 128U) >> 8U;
+        st->press_pa_q8 = s_cal.sum_p / s_cal.cnt_p;
+        st->press_pa = (st->press_pa_q8 + 128U) >> 8U;
     }
-    st->alt_cm = 0;
-    st->vz_cms = 0;
+    gy91_reset_zero(st);
     st->consec_spi_err = 0U;
     st->frozen_cnt = 0U;
     st->cal_ok = true;

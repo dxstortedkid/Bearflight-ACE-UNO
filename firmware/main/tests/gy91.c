@@ -16,7 +16,7 @@ static const char *const bmp[] = {"55A5607EA300", "55A5607EA300", "55A5607EA300"
                                   "55A5507EA380", "55A5507EA380", "55A5507EA380", "55A5507EA380",
                                   "55A5507EA300", "55A5507EA300", "55A5607EA300", "55A5607EA300"};
 static unsigned sample;
-static bool absent, failed, motion;
+static bool absent, failed, motion, trim_failed;
 
 void rc_rx_pump(void)
 {
@@ -32,7 +32,7 @@ bool gy91_transfer(uint32_t dev, const uint8_t *tx, uint8_t *rx, uint32_t len)
 {
     if (!rx)
         return true;
-    if (failed)
+    if (failed || (trim_failed && dev == DEV_BMP && len == 25))
         return false;
     if (len == 2)
     {
@@ -67,7 +67,7 @@ int main(void)
         motion = sample == 100;
         assert(gy91_cal_step_500hz(&st) == (sample == 511));
     }
-    assert(st.cal_ok && st.base_pa_q8 == 26340505U);
+    assert(st.cal_ok && st.base_pa_q8 == 26339483U);
     assert(st.gyro_bias[0] == 10 && st.gyro_bias[1] == -22 && st.gyro_bias[2] == -2);
     assert(st.roll_deg == 832 && st.pitch_deg == 2711 && st.yaw_deg == 0);
     trace(&st);
@@ -77,11 +77,14 @@ int main(void)
         if (sample % 10 == 0)
             assert(gy91_update_baro_50hz(&st));
         if (sample == 600)
+        {
             gy91_reset_zero(&st);
+            assert(!st.vz_cms && !st.vz_q8 && !st.pressure_remainder && !st.alt_cm);
+        }
         trace(&st);
     }
     assert(st.roll_deg == 1738 && st.pitch_deg == 3135 && st.yaw_deg == 1247);
-    assert(st.press_pa_q8 == 26340492U && st.temp_c_x100 == 2293);
+    assert(st.press_pa_q8 == 26339478U && st.temp_c_x100 == 2293);
     failed = true;
     assert(!gy91_update_imu_500hz(&st) && !gy91_update_baro_50hz(&st));
     assert(st.spi_errors == 2 && st.consec_spi_err == 1);
@@ -90,6 +93,9 @@ int main(void)
     assert(!gy91_cal_step_500hz(&st));
     assert(gy91_cal_step_500hz(&st) && !st.cal_ok);
     failed = false;
+    trim_failed = true;
+    assert(gy91_init(&st) && !st.bmp_ok && st.spi_errors == 1);
+    trim_failed = false;
     absent = true;
     assert(gy91_init(&st) && !st.bmp_ok && !gy91_update_baro_50hz(&st));
     for (sample = 0; sample < 256; ++sample)

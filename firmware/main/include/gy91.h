@@ -27,6 +27,7 @@ typedef struct {
     int32_t  temp_c_x100;
     int32_t  alt_cm;
     int32_t  vz_cms;
+    int32_t  vz_q8, pressure_remainder;
 
     uint32_t spi_imu_us;
     uint32_t imu_step_us;
