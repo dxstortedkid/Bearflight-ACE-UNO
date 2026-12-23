@@ -51,6 +51,12 @@ RAM_FUNC bool vertical_predict(Vertical *v, const q16_t a[3], q16_t roll, q16_t 
 
 RAM_FUNC void vertical_correct(Vertical *v, int32_t baro_cm)
 {
+    static const VerticalTuning baseline = {25, 50, 500, true};
+    vertical_correct_with(v, baro_cm, &baseline);
+}
+
+RAM_FUNC void vertical_correct_with(Vertical *v, int32_t baro_cm, const VerticalTuning *tuning)
+{
     if (baro_cm < -10000 || baro_cm > 10000)
     {
         *v = (Vertical){0};
@@ -68,12 +74,14 @@ RAM_FUNC void vertical_correct(Vertical *v, int32_t baro_cm)
      * the inertial estimate back toward the previous floor. */
     v->sensor_cm += (v->height_cm - v->sensor_cm) / 34;
     v->filtered_cm += (v->sensor_cm - v->filtered_cm) / 16;
-    q16_t error = q16_clamp(height - v->filtered_cm, -Q16_FROM_INT(100), Q16_FROM_INT(100));
-    q16_t shift = error / 25;
+    q16_t prediction = tuning->compensate_lag ? v->filtered_cm : v->height_cm;
+    q16_t error = q16_clamp(height - prediction, -Q16_FROM_INT(100), Q16_FROM_INT(100));
+    q16_t shift = error / tuning->height_div;
     v->height_cm += shift;
     v->sensor_cm += shift;
     v->filtered_cm += shift;
-    v->speed_cms += error / 50;
-    v->bias_cms2 = q16_clamp(v->bias_cms2 - error / 500, -Q16_FROM_INT(30), Q16_FROM_INT(30));
+    v->speed_cms += error / tuning->speed_div;
+    v->bias_cms2 =
+        q16_clamp(v->bias_cms2 - error / tuning->bias_div, -Q16_FROM_INT(30), Q16_FROM_INT(30));
     v->age_ticks = 0;
 }

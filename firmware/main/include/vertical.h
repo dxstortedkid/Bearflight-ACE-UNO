@@ -16,3 +16,12 @@ typedef struct
 RAM_FUNC bool vertical_predict(Vertical *v, const q16_t acc_g[3], q16_t roll_deg, q16_t pitch_deg);
 /* Call after successful mode A barometer updates at 50 Hz. */
 RAM_FUNC void vertical_correct(Vertical *v, int32_t baro_cm);
+
+/* Positive divisors for the correction terms applied at 50 Hz. */
+typedef struct
+{
+    int32_t height_div, speed_div, bias_div;
+    bool compensate_lag;
+} VerticalTuning;
+
+RAM_FUNC void vertical_correct_with(Vertical *v, int32_t baro_cm, const VerticalTuning *tuning);

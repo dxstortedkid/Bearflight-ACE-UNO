@@ -9,6 +9,16 @@
 _Static_assert(LOOP_FREQ_HZ == 500 && BARO_LPF_SHIFT == 4 && BARO_ENABLED,
                "Vertical bench requires 500 Hz and the mode A barometer");
 
+#if VERTICAL_RECORD
+#include "record.h"
+static RAM_FUNC void emit(VerticalRecord *r)
+{
+    r->crc = record_crc(r);
+    const uint8_t *bytes = (const uint8_t *)r;
+    for (unsigned i = 0; i < sizeof(*r); ++i)
+        uart_putc((char)bytes[i]);
+}
+#else
 static void field(int32_t value)
 {
     uart_putc(' ');
@@ -31,14 +41,20 @@ static void report(uint32_t tick, const GY91_t *imu, const Vertical *v, bool fre
     field(imu->pitch_deg / 256);
     uart_putc('\n');
 }
+#endif
 
 int main(void)
 {
     static GY91_t imu;
     static Vertical v;
     board_init();
+#if VERTICAL_RECORD
+    uart_init(board_uart_divider(500000));
+    uart_puts("\n[BOOT] Bearflight RECORD | RC=OFF ESC=OFF\n");
+#else
     uart_init(board_uart_divider(CFG_UART_BAUD));
     uart_puts("\n[BOOT] Bearflight VERTICAL | RC=OFF ESC=OFF\n");
+#endif
     uart_flush();
     if (!gy91_init(&imu) || !imu.bmp_ok)
     {
@@ -46,7 +62,12 @@ int main(void)
         uart_flush();
         return 1;
     }
+#if VERTICAL_RECORD
+    uint32_t sequence = 0;
+    uart_puts("[BFV1]\n");
+#else
     uart_puts("V n baro_ok valid H Vz H_q8 Vz_q8 Az_q8 bias_q8 roll_q8 pitch_q8\n");
+#endif
     uart_flush();
     uint32_t deadline = time_us(), late = 0, peak = 0;
     for (uint32_t tick = 0;; ++tick)
@@ -54,6 +75,7 @@ int main(void)
         while ((int32_t)(time_us() - deadline) < 0)
         {
             uart_pump();
+#if !VERTICAL_RECORD
             char key;
             if (uart_getc(&key) && key == 'z' && imu.cal_ok)
             {
@@ -61,12 +83,14 @@ int main(void)
                 v = (Vertical){0};
                 uart_puts("[ZERO]\n");
             }
+#endif
         }
         uint32_t start = time_us();
         if ((uint32_t)(start - deadline) >= LOOP_PERIOD_US)
         {
             deadline = start;
             v = (Vertical){0};
+            ++late;
         }
         deadline += LOOP_PERIOD_US;
         if (!imu.cal_done)
@@ -79,18 +103,39 @@ int main(void)
             }
             continue;
         }
-        bool ok = gy91_update_imu_500hz(&imu);
+        bool read_ok = gy91_update_imu_500hz(&imu);
+        bool ok = read_ok;
         if (!ok)
             v = (Vertical){0};
         else
             ok = vertical_predict(&v, imu.acc_g, imu.roll_deg, imu.pitch_deg);
+        bool fresh = false;
         if (tick % 10 == 0)
         {
-            bool fresh = gy91_update_baro_50hz(&imu);
+            fresh = gy91_update_baro_50hz(&imu);
             if (fresh && ok)
                 vertical_correct(&v, imu.alt_cm);
+#if !VERTICAL_RECORD
             report(tick, &imu, &v, fresh);
+#endif
         }
+#if VERTICAL_RECORD
+        VerticalRecord r = {.magic = {'B', 'F'},
+                            .version = 1,
+                            .flags = (read_ok ? IMU_OK : 0) | (fresh ? BARO_OK : 0) |
+                                     (v.valid ? ESTIMATE_VALID : 0) | (late ? TIMING_FAULT : 0),
+                            .sequence = sequence++,
+                            .start_us = start,
+                            .acc_g = {imu.acc_g[0], imu.acc_g[1], imu.acc_g[2]},
+                            .roll_deg = imu.roll_deg,
+                            .pitch_deg = imu.pitch_deg,
+                            .baro_cm = imu.alt_cm,
+                            .baro_cms = imu.vz_cms,
+                            .height_cm = v.height_cm,
+                            .speed_cms = v.speed_cms,
+                            .peak_us = peak};
+        emit(&r);
+#else
         if (tick % 500 == 0)
         {
             uart_puts("[STAT] peak_us late spi_errors");
@@ -99,6 +144,7 @@ int main(void)
             field(imu.spi_errors);
             uart_putc('\n');
         }
+#endif
         uint32_t end = time_us();
         if (end - start > peak)
             peak = end - start;

@@ -49,4 +49,55 @@ In an exploratory host replay of the first floor window, bypassing the delay mod
 - **Possible:** `[ERROR] Check MPU and BMP` indicates a probe, trim or setup failure. Check wiring with power removed and run the [GY-91 tester](../component-tests/gy91/) independently.
 - **Possible:** `valid=0` after a tilt, sensor error or timeout. Return the stand to level, check `baro_ok` and `[STAT]`, and wait for a valid pair. A reset loses the previous speed and bias estimates.
 
+## Full-rate recording and replay
+
+The separate `mik32v2-record` image uses the same calibrated bench and mode A settings. It has no ESC or receiver driver. Keep the module still for startup. Close any serial monitor. The recorder streams binary at **500000 baud** and ignores keyboard commands. Use Linux, Python 3, pyserial for capture and a host C11 compiler for replay. From `firmware/main`:
+
+```sh
+pio run -e mik32v2-record
+# Flash .pio/build/mik32v2-record/firmware.hex with the local uploader.
+python tools/vertical.py level.bin --capture /dev/ttyUSB0 --seconds 10
+python tools/vertical.py chair.bin --capture /dev/ttyUSB0 --chair
+python tools/vertical.py chair.bin --chair
+python tests/vertical_replay.py
+```
+
+For the second command with `--capture`, leave the stand on the floor for at least 15 s, move it to the 40 cm chair, hold for at least 15 s, return it to the floor and wait at least 15 s. Press Ctrl-C to finish. Use a new filename for each capture. `.bin` files are local and ignored by Git. Opening the port must trigger a reset or the operator must reset the board while the capture tool waits for `[BFV1]`.
+
+The [52-byte record](src/vertical/record.h) contains a version, status flags, sequence, MCU timestamp, three calibrated and filtered acceleration components, roll, pitch, barometer height and speed, observer height and speed, previous peak work duration and CRC-16/CCITT-FALSE. The little-endian stream requires 26,000 bytes/s. IMU inputs and observer outputs retain all Q16.16 bits. Barometer fields are in whole cm and cm/s; only `BARO_OK` ticks apply a correction. Recording begins after gyro calibration. This captures observer inputs, not raw SPI or gyro data.
+
+The [host program](tools/vertical_replay.c) compiles with the same observer C source. It checks every tick against the recorded height, speed and validity. A gap, bad checksum, timing fault, missed sensor update or output mismatch invalidates the run. The rollover and fault tests use independent Python framing. A failed capture may leave a partial file: discard it and retry from boot. Do not join traces across resets.
+
+### Comparing corrections
+
+The board always runs `baseline`. The alternatives run on the host. A larger divisor reduces the correction. `direct` compares the barometer against current predicted height, bypassing the two lag filters in the residual.
+
+| Variant | Height / speed / bias divisors | Lag model |
+| --- | --- | --- |
+| baseline | 25 / 50 / 500 | yes |
+| direct | 25 / 50 / 500 | no |
+| soft | 50 / 200 / 2500 | yes |
+| soft-direct | 50 / 200 / 2500 | no |
+
+`--chair` detects two groups of projected accelerations above 50 cm/s² in magnitude, separated by more than 3 s. Scoring uses the 50 Hz correction slots for every method, with 500 Hz prediction between them. The initial window starts at 5 s and ends 1 s before the first burst. The chair window excludes 2 s on either side. The final window starts 3 s after the last burst. Inspect detected times: bumps and slow transfers can invalidate this heuristic. Use `--windows S1 E1 S2 E2 S3 E3` to specify three stationary intervals in seconds manually. Standard deviations (SD) are the square root of the mean of three within-window population variances.
+
+### Two 40 cm transfers, 2026-12-23
+
+On Elbear ACE UNO rev. 1.1.0, D4/D8, the image used 6,148 B RAM and 9,320 B flash. A stationary check (5,000 ticks), first transfer (53,851) and independent repeat (39,451) all matched bit-for-bit on replay. The recorded start intervals were 2,000 µs, with peak reported work of 669 µs. No sequence gaps, missed deadlines or CRC errors were detected. The three recordings contained 9,830 successful barometer reads.
+
+| Run / method | Up (cm) | Down (cm) | Floor change (cm) | Height SD (cm) | Speed SD (cm/s) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| First / barometer | 42.33 | −46.10 | −3.77 | 9.42 | 7.46 |
+| First / baseline | 39.85 | −45.66 | −5.81 | 12.73 | 4.45 |
+| First / direct | 41.94 | −46.17 | −4.22 | 9.94 | 3.10 |
+| First / soft | 36.59 | −41.15 | −4.55 | 10.09 | 2.21 |
+| First / soft-direct | 40.22 | −44.14 | −3.93 | 9.29 | 1.83 |
+| Repeat / barometer | 24.42 | −61.07 | −36.65 | 7.53 | 7.41 |
+| Repeat / baseline | 23.10 | −61.60 | −38.50 | 9.88 | 4.06 |
+| Repeat / direct | 24.60 | −61.68 | −37.08 | 7.82 | 2.82 |
+| Repeat / soft | 22.14 | −62.72 | −40.58 | 8.44 | 1.75 |
+| Repeat / soft-direct | 23.91 | −62.50 | −38.58 | 7.23 | 1.36 |
+
+The same window rule was used on both runs. `soft-direct` reduced stationary variation but showed higher speed RMS in the first two seconds after the descent burst: 13.50 vs 13.11 cm/s on the first run, 5.46 vs 3.74 cm/s on the repeat. Burst end is a motion proxy. The repeat's 36.65 cm barometer floor shift makes the absolute step unreliable. No coefficient change was promoted. An independent pressure or distance reference is needed to distinguish drift, air movement and estimator error.
+
 License: GPL-3.0-only · Author: dxstortedkid
