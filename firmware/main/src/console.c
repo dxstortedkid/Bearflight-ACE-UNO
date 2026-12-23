@@ -1,6 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "app.h"
 #include "uart.h"
+#if ACCEL_STORAGE
+#include "settings.h"
+#endif
 
 static void print_mapping(App *app)
 {
@@ -31,7 +34,7 @@ void console_startup(App *app, bool external_clock)
     uart_puts(esc_proto_name(app->esc.protocol));
     uart_puts(rc_enabled() ? " | RC=iBUS(D7)\n" : " | RC=OFF (stub)\n");
     print_mapping(app);
-#if GY91_BENCH_PROFILE
+#if GY91_BENCH_PROFILE && !ACCEL_STORAGE
     uart_puts("ACC=bench profile\n");
 #endif
     uart_puts("Press [?] for commands/flags.\n");
@@ -127,10 +130,51 @@ static void accel_command(App *app, char key)
     }
 }
 
+#if ACCEL_STORAGE
+/* EEPROM operations can exceed a tick. Stop this receiver-free session after
+ * confirmation and require reset to reload the verified profile. */
+static void store_command(App *app, char key)
+{
+    char pending = app->pending_write;
+    app->pending_write = 0;
+    if (!app->storage_enabled || app->fsm.state != FSM_DISARMED || rc_enabled() ||
+        app->capture.remaining || app->capture.mask)
+    {
+        uart_puts("[EEPROM] Unavailable or calibration pending\n");
+        return;
+    }
+    if (key == 'w' || key == 'd')
+    {
+        app->pending_write = key;
+        uart_puts(key == 'w' ? "[EEPROM] Save current profile? ! confirm; reset required\n"
+                             : "[EEPROM] Save identity? ! confirm; reset required\n");
+    }
+    else if (pending == 'w' || pending == 'd')
+    {
+        AccelProfile identity = {{0}, {Q16_ONE, Q16_ONE, Q16_ONE}};
+        uart_flush();
+        bool ok = settings_save(pending == 'w' ? &app->imu.accel : &identity);
+        uart_puts(ok ? "[EEPROM] Verified; reset now\n" : "[EEPROM] Save failed; reset now\n");
+        uart_flush();
+        for (;;)
+        {
+        }
+    }
+}
+#endif
+
 RAM_FUNC void console_handle(App *app, char key)
 {
     if (key >= 'A' && key <= 'Z')
         key += 'a' - 'A';
+#if ACCEL_STORAGE
+    if (key == 'w' || key == 'd' || key == '!')
+    {
+        store_command(app, key);
+        return;
+    }
+    app->pending_write = 0;
+#endif
 
     switch (key)
     {
@@ -144,6 +188,9 @@ RAM_FUNC void console_handle(App *app, char key)
         uart_puts(" p timing report | s pause/resume telemetry\n");
         if (!rc_enabled())
             uart_puts(" ACC: a capture face | x discard pending | y apply | v values\n");
+#if ACCEL_STORAGE
+        uart_puts(" EEPROM: w save | d identity | ! confirm and stop until reset\n");
+#endif
         rc_poll(&app->rc);
         uart_puts(" PRE: 01=IMU 02=RC 04=THR 08=TILT 10=GYRO 20=SW\n");
         uart_puts(" FLT: 01=IMU 02=RC 04=CRASH 08=ESTOP 10=STATE\n");

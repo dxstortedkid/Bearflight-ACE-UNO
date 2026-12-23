@@ -26,6 +26,10 @@ typedef struct
     ESC_t esc;
     bool acknowledge;
     bool telemetry_paused;
+#if ACCEL_STORAGE
+    bool storage_enabled;
+    char pending_write;
+#endif
     LoopStats stats;
 } App;
 

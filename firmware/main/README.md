@@ -10,6 +10,7 @@ Run one command from `firmware/main`. Each image has its own entry point or comp
 | --- | --- | --- |
 | Receiver-free diagnostics (default) | `pio run` | `[BOOT] Bearflight RC OFF` |
 | Receiver-free, measured MPU-6500 profile | `pio run -e mik32v2-calibrated` | `ACC=bench profile` |
+| [Receiver-free, persistent MPU-6500 profile](settings.md) | `pio run -e mik32v2-stored` | `[EEPROM]` status |
 | [Vertical estimator bench](vertical.md) | `pio run -e mik32v2-vertical` | `[BOOT] Bearflight VERTICAL` |
 | [500 Hz binary recorder](vertical.md#full-rate-recording-and-replay) | `pio run -e mik32v2-record` | `[BOOT] Bearflight RECORD` |
 | [Raw MPU-6500 recorder](imu.md) | `pio run -e mik32v2-imu` | `[BFI1]` |
@@ -113,7 +114,7 @@ The following keys work only with `RC=OFF` in `DISARMED` at 115200 baud. Keep th
 
 1. Press `a` with one axis vertical and the module stationary. Wait for `Accepted` and the list of missing faces. Each window uses 160 consecutive IMU updates (about 320 ms).
 2. Repeat in any order for ±X, ±Y and ±Z. Movement, excessive tilt or a failed read rejects the current window. Duplicate faces preserve the first reading. Press `x` to discard all pending readings without changing the active profile.
-3. Return to level, hold still and press `y`. A complete, plausible fit replaces the active profile in RAM and starts normal gyro and reference calibration. If the fit fails, press `x` and repeat. Reset restores the compiled profile. No flash writes occur.
+3. Return to level, hold still and press `y`. A complete, plausible fit replaces the active profile in RAM and starts normal gyro and reference calibration. If the fit fails, press `x` and repeat. Reset restores the startup profile. Only `mik32v2-stored` accepts an explicit [save to EEPROM](settings.md).
 4. Press `v` to inspect active offsets (g), gains and filtered acceleration (g). Divide each signed Q16.16 value by 65536. `c` repeats gyro and reference calibration while keeping the active accelerometer profile.
 
 The correction is `(raw / 4096 − offset) × gain` in board axes, after mounting rotation and before low-pass filtering. The initial attitude uses the same correction. The fit assumes independent axes. A tilted support or slow motion can bias the result even if the window passes.

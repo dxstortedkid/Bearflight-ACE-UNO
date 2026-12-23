@@ -7,6 +7,9 @@
 /* Handle a stop before dispatching ordinary console commands. */
 static RAM_FUNC void emergency_stop(App *app)
 {
+#if ACCEL_STORAGE
+    app->pending_write = 0;
+#endif
     app->acknowledge = false;
     fsm_estop(&app->fsm);
     esc_set_armed(&app->esc, false);
