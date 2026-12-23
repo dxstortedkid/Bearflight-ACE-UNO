@@ -4,7 +4,7 @@
 
 The [development branch](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/refactor/app/firmware/main) contains the application refactor. The [v4.6 tag](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/v4.6/firmware/main) preserves the flight-tested original. The refactor has a receiver-free bench baseline only.
 
-**Next task:** repeat the [MPU-6500 warm-up test](../../firmware/main/imu.md) after a longer cool-down. Compare fractional gyro bias on independent starts before changing application arithmetic. Check the corrected acceleration magnitude over time and repeat the six-face UART calibration after settling. The [stored profile](../../firmware/main/settings.md) survived a power cycle in `mik32v2-stored`. Keep the receiver, ESCs and propulsion battery disconnected.
+**Next task:** repeat the [MPU-6500 warm-up test](../../firmware/main/imu.md) after a longer cool-down. Compare the temperature and acceleration changes with the original trace before fitting a thermal correction. Use `--attitude` for paired replay of the legacy and current gyro calibration on independent starts. Repeat the six-face UART calibration after settling. The [stored profile](../../firmware/main/settings.md) survived a USB reconnect in `mik32v2-stored`. Keep the receiver, ESCs and propulsion battery disconnected.
 
 Retain mode A and the complementary attitude filter. Keep Mahony and vertical estimation isolated from flight control. The [stationary test](../../firmware/main/vertical.md#fixed-height-measurements-2026-12-23) measured 31 cm of apparent descent at rest. Independent pressure or distance measurements and live i-BUS/armed testing are deferred until hardware is available.
 
@@ -19,7 +19,8 @@ Retain mode A and the complementary attitude filter. Keep Mahony and vertical es
 | `2078d79`, `e62b350` | [Raw IMU capture and Q16.16 Mahony](../../firmware/main/imu.md) | 300,000 warm-up ticks; 5,000 timing ticks with Mahony, 527 µs peak. |
 | `7c6b736` | [Host Kalman comparison](../../firmware/main/vertical.md#three-state-kalman-comparison) | 98,302 baseline ticks matched. The second 40 cm ascent measured 24.81 cm with Kalman. |
 | `6bd5600` | [PID and mixer split](../../firmware/main/README.md#controller-regression) | 50,000 deterministic host ticks matched. Controller and mixer entry points remained in SRAM. |
-| `0b42101` | [EEPROM profile storage](../../firmware/main/settings.md) | 11,284 B RAM, 20,320 B flash. 7,594 disarmed ticks after reconnect, 732 µs peak. |
+| `0b42101`, `951008e` | [EEPROM profile storage](../../firmware/main/settings.md) | 11,284 B RAM, 20,320 B flash. 7,594 disarmed ticks after reconnect, 727 µs peak. |
+| `ac99a8c` | [Fractional gyro bias](../../firmware/main/imu.md#fractional-gyro-calibration) | 309,000 raw frames replayed. `mik32v2-stored`: 11,364 B RAM, 20,436 B flash; 29,992 disarmed ticks, 761 µs peak. |
 
 The [receiver-free baseline](../../firmware/main/README.md#timing-profile) at `a637800` preceded GY-91 extraction. The [board retest](../../firmware/main/README.md#board-retest-after-extraction) recorded 15,002 ticks without deadline misses or SPI errors. The test fixture preserves the captured data and expected trace digest.
 
