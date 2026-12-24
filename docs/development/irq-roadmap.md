@@ -26,7 +26,7 @@ tests and ELF inspection cannot establish physical timing or reset behavior.
 | 00 | [Source and hardware review](irq-study.md) | Compare two releases per stack; identify chip errata and board conflicts | Reviewed | N/A |
 | 01 | [SCR1 trap entry and clock](../../firmware/runtime-lab/) | Check linked entry, stack alignment, saved registers, `mret`, clock source and dividers | Both ELFs checked | Pending |
 | 02 | [Absolute timer deadlines and foreground handoff](../../firmware/runtime-lab/) | Compare 500/1000 Hz, cross low-word wrap, account for skipped periods and late dispatches | Host checks passed | Pending |
-| 03 | EPIC and GPIO | Exercise simultaneous sources, clear order, mux shadow, stuck lines and bounded service | Planned | Pending |
+| 03 | [EPIC and GPIO](../../firmware/runtime-lab/epic.md) | Exercise simultaneous sources, clear order, mux shadow, stuck lines and bounded service | Host model and ELF checked | Pending |
 | 04 | Foreground scheduler | Test input silence, deferrals, budget enforcement, counter wrap and overload with synthetic work | Planned | Pending |
 | 05 | [Serial transport and receiver boundary](receiver-options.md) | Stress USART interrupts at receiver rates, compare DMA, reject stale or corrupt frames | Planned | Receiver deferred |
 | 06 | IMU acquisition | Compare bounded SPI and DMA; verify mode faults, completion, timestamp origin and DRDY availability | Planned | Pending |
@@ -44,8 +44,8 @@ a separate review of boot, reset, expiry and pin ownership.
 
 ## Experiment record
 
-**Next host work:** model simultaneous EPIC requests and a persistent source.
-Check that a stuck line cannot monopolize dispatch. **Next bench work:** record
+**Next host work:** test foreground admission under load and during input silence.
+**Next bench work:** record
 the three timer windows at each frequency on a receiver-free board before
 enabling a second source. Keep software simulations distinct from bench data.
 

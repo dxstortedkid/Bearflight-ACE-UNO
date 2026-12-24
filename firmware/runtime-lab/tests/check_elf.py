@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 core = Path(os.environ.get("PLATFORMIO_CORE_DIR", Path.home() / ".platformio"))
 prefix = core / "packages/toolchain-riscv/bin/riscv-none-elf-"
@@ -34,6 +35,11 @@ def check(elf):
     assert re.search(rf"\bj\s+{handler:x} <raw_trap_handler>", stub), stub
     body = run("objdump", "-d", "--disassemble=raw_trap_handler")
     assert len(re.findall(r"\bmret\b", body)) == 1
+    if elf.parent.name == "epic-500":
+        assert re.search(r"\bcsrc\s+mie,", body), "missing external interrupt cutoff"
+        assert "external_stopped" in symbols
+    else:
+        assert "external_stopped" not in symbols
     assert not re.search(r"\b(?:jal|jalr|jr|call|ret)\b", body), "ISR must remain a leaf"
     for dest in re.findall(r"\b(?:j|b\w+)\s+(?:\S+,)?([0-9a-f]+) <", body):
         assert handler <= int(dest, 16) < end, dest
@@ -48,5 +54,5 @@ def check(elf):
 
 
 if __name__ == "__main__":
-    for hz in (500, 1000):
-        check(Path(f".pio/build/scr1-{hz}/firmware.elf"))
+    for env in sys.argv[1:] or ("scr1-500", "scr1-1000"):
+        check(Path(f".pio/build/{env}/firmware.elf"))

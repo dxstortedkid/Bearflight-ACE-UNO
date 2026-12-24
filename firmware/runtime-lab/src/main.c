@@ -9,6 +9,10 @@
 #include "elbear_clock.h"
 #include "mik32_hal_scr1_timer.h"
 #include "mik32_hal_usart.h"
+#if LAB_EPIC
+#include "elbear_pins.h"
+#include "epic_lab.h"
+#endif
 
 _Static_assert(LAB_HZ == 500 || LAB_HZ == 1000, "Unsupported experiment rate");
 enum
@@ -23,8 +27,13 @@ enum
 typedef enum
 {
     BASELINE,
+#if LAB_EPIC
+    UART_ONCE,
+    UART_HELD
+#else
     BUSY_FOREGROUND,
     MASKED_TIMER
+#endif
 } Trial;
 
 static LabDeadline schedule;
@@ -52,12 +61,74 @@ static inline void enable_irq(void)
     __asm__ volatile("csrsi mstatus, 8" ::: "memory");
 }
 
+#if LAB_EPIC
+static LabEpic external;
+static uint32_t mux_shadow;
+static uint32_t max_external_cycles;
+static bool external_stopped;
+
+static void external_init(void)
+{
+    _Static_assert(ELBEAR_D2_PORT == GPIO_0 && ELBEAR_D2_PIN == GPIO_PIN_10, "D2 route");
+    __HAL_PCC_EPIC_CLK_ENABLE();
+    __HAL_PCC_GPIO_IRQ_CLK_ENABLE();
+    /* This standalone experiment owns the interrupt controller. */
+    EPIC->MASK_LEVEL_CLEAR = UINT32_MAX;
+    EPIC->MASK_EDGE_CLEAR = UINT32_MAX;
+    GPIO_IRQ->ENABLE_CLEAR = 0xffU;
+    GPIO_InitTypeDef input = {
+        .Pin = ELBEAR_D2_PIN, .Mode = HAL_GPIO_MODE_GPIO_INPUT, .Pull = HAL_GPIO_PULL_DOWN};
+    HAL_GPIO_Init(ELBEAR_D2_PORT, &input);
+    lab_route(&mux_shadow, LAB_D2_LINE, 1);
+    GPIO_IRQ->LINE_MUX = mux_shadow;
+    GPIO_IRQ->ANY_EDGE_CLEAR = LAB_D2;
+    GPIO_IRQ->LEVEL_SET = LAB_D2;
+    GPIO_IRQ->EDGE = LAB_D2;
+}
+
+static void external_start(Trial trial)
+{
+    external = (LabEpic){.enabled = LAB_SOURCES, .hold_tx = trial == UART_HELD};
+    max_external_cycles = 0;
+    external_stopped = false;
+    GPIO_IRQ->CLEAR = LAB_D2;
+    EPIC->CLEAR = LAB_SOURCES;
+    GPIO_IRQ->ENABLE_SET = LAB_D2;
+    EPIC->MASK_LEVEL_SET = LAB_SOURCES;
+    if (trial != BASELINE)
+        UART_0->CONTROL1 |= UART_CONTROL1_TXEIE_M;
+}
+
+static void external_stop(void)
+{
+    EPIC->MASK_LEVEL_CLEAR = LAB_SOURCES;
+    UART_0->CONTROL1 &= ~UART_CONTROL1_TXEIE_M;
+    GPIO_IRQ->ENABLE_CLEAR = LAB_D2;
+    GPIO_IRQ->CLEAR = LAB_D2;
+    EPIC->CLEAR = LAB_SOURCES;
+}
+#endif
+
 /* Replace the SDK weak raw entry. GCC saves the registers used by this leaf ISR. */
 __attribute__((interrupt("machine"), section(".trap_text"), used)) void raw_trap_handler(void)
 {
     uint32_t start = cycles();
     uint32_t cause;
     __asm__ volatile("csrr %0, mcause" : "=r"(cause));
+#if LAB_EPIC
+    if (cause == MCAUSE_MACHINE_EXTERNAL_INTERRUPT)
+    {
+        if (!lab_dispatch(&external, EPIC, GPIO_IRQ, UART_0))
+        {
+            __asm__ volatile("csrc mie, %0" : : "r"(MIE_MEIE) : "memory");
+            external_stopped = true;
+        }
+        uint32_t duration = cycles() - start;
+        if (duration > max_external_cycles)
+            max_external_cycles = duration;
+        return;
+    }
+#endif
     if (cause != MCAUSE_MACHINE_TIMER_INTERRUPT)
     {
         uint32_t pc;
@@ -140,10 +211,16 @@ static void run_window(Trial trial)
     __HAL_SCR1_TIMER_SET_CMP(schedule.next_us);
 
     uint32_t seen = 0, dispatches = 0, max_dispatch_us = 0;
+#if LAB_EPIC
+    external_start(trial);
+    const uint32_t interrupts = MIE_MTIE | MIE_MEIE;
+#else
     bool injected = false;
+    const uint32_t interrupts = MIE_MTIE;
+#endif
     uint32_t start = cycles();
     __HAL_SCR1_TIMER_ENABLE();
-    __asm__ volatile("csrw mie, %0" : : "r"(MIE_MTIE) : "memory");
+    __asm__ volatile("csrw mie, %0" : : "r"(interrupts) : "memory");
     enable_irq();
     while (seen < WINDOW_TICKS && cycles() - start < 3U * ELBEAR_BOARD_CPU_HZ)
     {
@@ -155,6 +232,11 @@ static void run_window(Trial trial)
         if (delay > max_dispatch_us)
             max_dispatch_us = delay;
 
+#if LAB_EPIC
+        disable_irq();
+        lab_progress(&external);
+        enable_irq();
+#else
         if (trial != BASELINE && !injected && seen >= LAB_HZ - 1U)
         {
             injected = true;
@@ -167,12 +249,28 @@ static void run_window(Trial trial)
             if (trial == MASKED_TIMER)
                 enable_irq();
         }
+#endif
     }
     disable_irq();
     __asm__ volatile("csrw mie, zero" ::: "memory");
     __HAL_SCR1_TIMER_DISABLE();
     uint32_t span = cycles() - start;
+#if LAB_EPIC
+    external_stop();
+    field("EPIC source=", elbear_clock_read().source);
+    field(" ext=", external.entries);
+    field(" peak=", external.peak);
+    field(" empty=", external.empty);
+    field(" both=", external.both);
+    field(" tx=", external.tx);
+    field(" edges=", external.edges);
+    field(" no_latch=", external.no_latch);
+    field(" isolated=", LAB_SOURCES & ~external.enabled);
+    field(" stopped=", external_stopped);
+    field(" ext_cycles=", max_external_cycles);
+#else
     field("SCR1 source=", elbear_clock_read().source);
+#endif
     field(" hz=", LAB_HZ);
     field(" trial=", trial);
     field(" periods=", published);
@@ -199,10 +297,18 @@ int main(void)
         clock.apb_m_div != 1)
         return 1;
     console_init();
+#if LAB_EPIC
+    external_init();
+#endif
     for (;;)
     {
         run_window(BASELINE);
+#if LAB_EPIC
+        run_window(UART_ONCE);
+        run_window(UART_HELD);
+#else
         run_window(BUSY_FOREGROUND);
         run_window(MASKED_TIMER);
+#endif
     }
 }
