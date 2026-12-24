@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="420" viewBox="0 0 1000 420" role="img" aria-labelledby="title desc">
+  <title id="title">Derivative response to sinusoidal gyro counts at 500 Hz</title>
+  <desc id="desc">The derivative low-pass filter reduces high-frequency gain and increases phase delay relative to a negative ideal derivative. Both cases include the gyro filter. Lines connect twelve synthetic test frequencies.</desc>
+  <rect width="1000" height="420" fill="#ffffff"/>
+  <g font-family="sans-serif" font-size="15" fill="#20354b">
+    <text x="50" y="34" font-size="19" font-weight="bold">Rate controller · synthetic frequency sweep</text>
+    <path d="M555 29h34" stroke="#006d77" stroke-width="3"/>
+    <text x="599" y="34">D filter, 26.5 Hz</text>
+    <path d="M760 29h34" stroke="#b45309" stroke-dasharray="7 4" stroke-width="3"/>
+    <text x="804" y="34">D filter bypassed</text>
+    <text x="78" y="77">D gain [µs per (°/s)]</text>
+    <text x="554" y="77">Phase delay relative to −d/dt [ms]</text>
+    <g fill="none" stroke="#d7e1e9">
+      <path d="M78 98h380 M78 148h380 M78 198h380 M78 248h380 M78 298h380 M78 348h380 M78 98v250 M173 98v250 M268 98v250 M363 98v250 M458 98v250"/>
+      <path d="M554 108h380 M554 148h380 M554 188h380 M554 228h380 M554 268h380 M554 308h380 M554 348h380 M554 108v240 M649 108v240 M744 108v240 M839 108v240 M934 108v240"/>
+    </g>
+    <g text-anchor="end">
+      <text x="66" y="103">2.5</text><text x="66" y="153">2.0</text><text x="66" y="203">1.5</text><text x="66" y="253">1.0</text><text x="66" y="303">0.5</text><text x="66" y="353">0</text>
+      <text x="542" y="113">12</text><text x="542" y="153">10</text><text x="542" y="193">8</text><text x="542" y="233">6</text><text x="542" y="273">4</text><text x="542" y="313">2</text><text x="542" y="353">0</text>
+    </g>
+    <g text-anchor="middle">
+      <text x="78" y="371">0</text><text x="173" y="371">50</text><text x="268" y="371">100</text><text x="363" y="371">150</text><text x="458" y="371">200</text>
+      <text x="554" y="371">0</text><text x="649" y="371">50</text><text x="744" y="371">100</text><text x="839" y="371">150</text><text x="934" y="371">200</text>
+      <text x="268" y="399">Input frequency [Hz]</text><text x="744" y="399">Input frequency [Hz]</text>
+    </g>
+  </g>
+  <g fill="none" stroke-width="3" stroke-linejoin="round">
+    <g stroke="#b45309" stroke-dasharray="7 4">
+      <polyline points="79.90,340.46 87.50,310.74 97,275.95 116,219.68 135,182.02 154,158.17 171.57,143.92 173,142.99 230,121.62 268,115.70 363,109.51 458,107.50"/>
+      <polyline points="555.90,248.45 563.50,249.19 573,251.37 592,258.64 611,267.40 630,275.82 647.58,282.73 649,283.25 706,299.44 744,306.58 839,317.74 934,324.04"/>
+    </g>
+    <g stroke="#006d77">
+      <polyline points="79.90,340.47 87.50,311.60 97,281.94 116,251.14 135,246.77 154,252.77 171.57,260.65 173,261.30 230,283.08 268,292.65 363,306.15 458,311.94"/>
+      <polyline points="555.90,128.46 563.50,131.22 573,139.22 592,163.33 611,188.89 630,211.20 647.58,228.34 649,229.60 706,267.04 744,282.76 839,306.60 934,319.77"/>
+    </g>
+  </g>
+</svg>

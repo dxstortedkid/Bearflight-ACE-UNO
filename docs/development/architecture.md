@@ -4,7 +4,9 @@
 
 The [development branch](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/refactor/app/firmware/main) contains the application refactor. The [v4.6 tag](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/v4.6/firmware/main) preserves the flight-tested original. The refactor has a receiver-free bench baseline only.
 
-**Next host task:** measure roll and pitch derivative noise through the current gyro PT1 and 26.5 Hz D-term filter. Replay both BFI1 traces, then inject known rates and swept vibration in synthetic tests. Check tracking delay, derivative spikes and mixer clipping before proposing changes. Keep yaw D at zero. Reserve motor vibration and dynamic attitude checks for hardware tests.
+**Next host task:** evaluate fractional accumulation of the rate integral. Compare with exact sums on both BFI1 recordings, then test reversals, clamps, resets and recovery before adding mixer-aware anti-windup. Keep changes outside the application until timing and closed-loop behavior can be checked.
+
+The [research report](../research.md) consolidates the bench, replay and synthetic studies. The [derivative study](../../firmware/main/dterm.md) supports retaining both low-pass settings and zero yaw D. It also identified approximately −2.29 µs of integral rounding per axis over each ten-minute replay. Actual motor vibration and dynamic attitude checks remain pending.
 
 The [gyro filter comparison](../../firmware/main/gyro_filters.md) supports keeping the current PT1. The 49.25 Hz Y peak persisted throughout the first recording and did not recur in quiet segments on the second. FFTW3 is a host analysis dependency only.
 
@@ -31,6 +33,7 @@ Retain mode A and the complementary attitude filter. Keep Mahony and vertical es
 | `f02423a` | [Yaw integration and calibration timing](../../firmware/main/imu.md#calibration-timing-on-identical-input) | 2,448 snapshots verified. Nominal carry stayed within half an angle code of the 500 Hz integral. Later calibration reduced absolute final yaw in 15/30 and 26/30 windows. |
 | `0994267` | [Gyro calibration length](../../firmware/main/imu.md#gyro-calibration-window-length) | 976 host comparisons verified. With 2048 samples the largest settled nominal yaw endpoint fell from 9.111° to 2.974° and from 4.605° to 1.297°. |
 | `1052589`, `21cff02` | [Welch spectra and filter replay](../../firmware/main/gyro_filters.md#host-filter-comparison) | 600,000 input frames. PT1 reduced quiet RMS by 30.5–31.9%. PT2 saved another 1.82–2.14% with 0.81 ms more phase delay at 20 Hz. |
+| `bfe0f98` | [D-term, integral and mixer replay](../../firmware/main/dterm.md) | 598,000 scored ticks. D filtering reduced quiet derivative RMS by 57.8–58.5% and added 4.77 ms at 20 Hz. An independent model matched 6,000 mixed-axis ticks. |
 
 The [receiver-free baseline](../../firmware/main/README.md#timing-profile) at `a637800` preceded GY-91 extraction. The [board retest](../../firmware/main/README.md#board-retest-after-extraction) recorded 15,002 ticks without deadline misses or SPI errors. The test fixture preserves the captured data and expected trace digest.
 
