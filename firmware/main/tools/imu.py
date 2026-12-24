@@ -118,7 +118,7 @@ def vector(values, scale=1):
 
 
 def bias_code(mean):
-    """The 256-sample mean is exact in binary; round half steps away from zero."""
+    """Power-of-two window means are exact in binary; round half steps away from zero."""
     code = math.floor(abs(mean) * GYRO_Q16 + 0.5)
     return -code if mean < 0 else code
 

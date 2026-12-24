@@ -206,6 +206,50 @@ The [integer test](tests/yaw.c) checks both denominators against exact accumulat
 
 The Dec 24 windows include second 322, flagged for acceleration span. Omitting this window gave a median of 1.57600°. Later calibration helped more consistently in the second recording. Windows share one warm-up and evaluation interval, so they cannot establish a reliable startup delay. Keep the nominal-step candidate on the host pending bias and timing checks. Application firmware, shared fixed-point math and EEPROM are unchanged.
 
+### Gyro calibration window length
+
+The [host comparison](tools/gyro_windows.py) tests four sample counts on the two 600 s recordings. It needs a stationary BFI1 trace of at least 364 whole seconds, with the original sensor orientation. It checks sequence, CRC, timing and sensor status, then computes each bias from the signed mean scaled by 3996, rounding half steps away from zero. A spread above 250 counts on any gyro axis stops the comparison.
+
+```sh
+python tools/gyro_windows.py startup.bin repeat.bin
+python tools/gyro_windows.py --evaluate-from 340 repeat.bin
+python tests/gyro_windows.py
+```
+
+The [C replay](tools/attitude.c) resets filtered rates and yaw, then runs the application MPU update on the evaluation samples. It reports unwrapped yaw for both the application and the host integrator with fractional carry at 1/500 s. The **nominal** column uses the latter to isolate bias from the application's accumulated rounding error. Rate residual is the distance from the final 30 s mean across all three gyro axes. Each pair below gives **Dec 23 / Dec 24** in that order.
+
+#### Starting at the first sample
+
+Each calibration starts at tick zero. Integration begins at the next sample after calibration. The last column also resets all candidates at 4.096 s so that each has exactly the same evaluation time.
+
+| Samples | Duration (s) | Rate residual (°/s) | Application yaw (°) | Nominal yaw (°) | Nominal yaw from 4.096 s (°) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 256 | 0.512 | 0.07791 / 0.12938 | +1.499 / −7.474 | +3.786 / −5.192 | +3.788 / −5.190 |
+| 512 | 1.024 | 0.07629 / 0.12714 | −1.649 / −6.898 | +0.637 / −4.616 | +0.660 / −4.617 |
+| 1024 | 2.048 | 0.07793 / 0.12808 | −0.783 / −8.035 | +1.498 / −5.760 | +1.515 / −5.754 |
+| 2048 | 4.096 | 0.07014 / 0.12565 | +1.705 / −7.179 | +3.979 / −4.908 | +3.979 / −4.908 |
+
+512 samples gave the smallest absolute nominal endpoint on both starts at a cost of 0.512 s extra. Application yaw on Dec 23 worsened slightly at 512 samples. Even the longest window left a substantial three-axis residual during warm-up.
+
+#### Matching the end of calibration
+
+Compare windows ending at each whole second from 5 through 34 and from 305 through 334. Each window excludes its end tick. Every trial evaluates exactly `[334, 600)` s, or 133,000 updates. These medians use 30 paired end times per group. Longer calibration windows overlap, and all trials in a recording share the same evaluation input.
+
+| Samples | Early median absolute nominal yaw (°) | Settled median absolute nominal yaw (°) | Settled largest absolute endpoint (°) | Settled median rate residual (°/s) |
+| ---: | ---: | ---: | ---: | ---: |
+| 256 | 1.657 / 1.887 | 2.176 / 1.585 | 9.111 / 4.605 | 0.01856 / 0.01510 |
+| 512 | 1.468 / 1.887 | 1.485 / 1.027 | 6.010 / 3.339 | 0.01521 / 0.01352 |
+| 1024 | 1.299 / 2.125 | 1.132 / 0.680 | 3.729 / 2.121 | 0.01488 / 0.01206 |
+| 2048 | 1.550 / 1.840 | 1.216 / 0.506 | 2.974 / 1.297 | 0.01381 / 0.01156 |
+
+![Absolute final yaw for four calibration lengths, early and after five minutes](../../docs/assets/gyro-windows.svg)
+
+**Motion sensitivity:** exclude an entire paired end time if the longest window touches a [flagged second](#longer-cool-down-2026-12-24). This retained 23 early and 25 settled end times on Dec 24. Moving evaluation to 340 s also excluded the last flagged seconds from the common input. For 256 / 512 / 1024 / 2048 samples the resulting Dec 24 median absolute nominal yaw was 1.611 / 1.766 / 1.984 / 1.726° early and 1.734 / 0.992 / 0.559 / 0.504° after settling. The benefit of longer calibration was more consistent after warm-up.
+
+**Decision:** retain 256 samples in the application. Test 512 on additional independent starts. For a deliberate stationary recalibration after settling, 2048 is the candidate with the smallest worst observed endpoint on both recordings. The [startup code](src/gy91/calibration.c) also uses the 256-sample window for accelerometer averaging and pressure sum bounds. Separate those limits before changing the gyro count. No automatic delay or EEPROM change follows from this experiment.
+
+The [tests](tests/gyro_windows.py) cover signed half steps, input limits, calibration boundaries, spread rejection, motion exclusions, wrap, reversal and invalid streams. An independent integer calculation matched bias codes, both yaw endpoints and nominal peak in 976 comparisons across the two recordings and evaluation starts. These include repeated inputs for cross-checking. Both primary replays passed with undefined-behavior sanitization. The measurements have no external heading reference.
+
 ### Receiver-free hardware check, 2026-12-24
 
 Two separate starts of `mik32v2-stored` with the board stationary, 300 UART reports each. Yaw has 0.1° display resolution. The new image used 11,364 B RAM and 20,436 B flash (+80 B RAM, +116 B flash). Both images reported `DISARMED`, `RC=OFF`, `PRE=0x22` and four STOP commands throughout.

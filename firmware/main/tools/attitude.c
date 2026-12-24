@@ -8,8 +8,39 @@
 #include <stdio.h>
 #include <string.h>
 
+/* Local pipe from gyro_windows.py: three native Q16.16 bias codes, then MPU bursts.
+ * Start both integrators and the gyro LPF at zero on the same evaluation interval. */
+static int yaw_tail(GY91_t *imu)
+{
+    if (fread(imu->gyro_bias_dps, sizeof(q16_t), 3, stdin) != 3)
+        return 1;
+    YawCarry nominal = {0};
+    int64_t application = 0, total = 0, peak = 0;
+    uint8_t rx[15] = {0};
+    size_t bytes;
+    unsigned n = 0;
+    while ((bytes = fread(rx + 1, 1, 14, stdin)))
+    {
+        if (bytes != 14 || !mpu_update(imu, rx))
+            return 1;
+        application += q16_mul(imu->gyr_dps[2], LOOP_DT_Q16);
+        total += yaw_nominal_dt(&nominal, imu->gyr_dps[2]);
+        int64_t magnitude = total < 0 ? -total : total;
+        if (magnitude > peak)
+            peak = magnitude;
+        ++n;
+    }
+    if (!n || ferror(stdin) || (application - imu->yaw_deg) % (360LL * Q16_ONE))
+        return 1;
+    printf("%u %lld %lld %lld\n", n, (long long)application, (long long)total, (long long)peak);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
+    GY91_t imu = {.accel = {{361, 5, 4008}, {65382, 65292, 65007}}};
+    if (argc == 2 && !strcmp(argv[1], "--yaw-tail"))
+        return yaw_tail(&imu);
     bool totals = argc > 1 && !strcmp(argv[1], "--yaw");
     if (totals)
     {
@@ -19,7 +50,6 @@ int main(int argc, char **argv)
     bool legacy = argc == 2 && !strcmp(argv[1], "--legacy");
     if (argc != 1 && !legacy)
         return 2;
-    GY91_t imu = {.accel = {{361, 5, 4008}, {65382, 65292, 65007}}};
     Mahony m;
     mahony_reset(&m);
     uint8_t rx[15] = {0};
