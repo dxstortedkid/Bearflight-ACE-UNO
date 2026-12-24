@@ -3,6 +3,7 @@
 #include "ctrl.h"
 #include "gy91/sensors.h"
 #include "gyro.h"
+#include "integral.h"
 #include <stdio.h>
 
 _Static_assert(LOOP_FREQ_HZ == 500 && MIX_DESAT_ENABLED, "Expected 500 Hz Quad-X desaturation");
@@ -26,12 +27,12 @@ enum
     MODES
 };
 
-static int sample(Ctrl_t *c, const GY91_t *imu)
+static int sample(Ctrl_t *c, const GY91_t *imu, Integral carry[2])
 {
     uint16_t motor[4], pi_motor[4];
     q16_t previous[] = {c->roll.prev_gyro, c->pitch.prev_gyro};
     ctrl_step_500hz(c, true, true, 1500, 0, 0, 0, 0, 0, imu->gyr_dps, motor);
-    int32_t row[15] = {gyro_rate_dps(imu->raw_gyr[0], imu->gyro_bias_dps[0]), imu->gyr_dps[0]};
+    int32_t row[17] = {gyro_rate_dps(imu->raw_gyr[0], imu->gyro_bias_dps[0]), imu->gyr_dps[0]};
     row[12] = imu->gyr_dps[1];
     if (c->thr_filt_us <= ESC_US_IDLE + 20U)
         return fwrite(row, sizeof(row), 1, stdout) != 1;
@@ -43,6 +44,8 @@ static int sample(Ctrl_t *c, const GY91_t *imu)
     for (unsigned i = 0; i < 2; ++i)
     {
         q16_t rate = imu->gyr_dps[i];
+        carry[i] = integral_next(carry[i], -rate, I_RP);
+        row[15 + i] = carry[i].value;
         q16_t pi = q16_mul(PID_RP_KP_Q16, -rate) + axis[i]->integ;
         row[2 + i] = -q16_mul(PID_RP_KD_RATE_Q16, axis[i]->d_filt);
         row[4 + i] = -q16_mul(PID_RP_KD_RATE_Q16, rate - previous[i]);
@@ -83,6 +86,7 @@ int main(void)
 {
     GY91_t imu = {.accel = {{361, 5, 4008}, {65382, 65292, 65007}}};
     Ctrl_t ctrl;
+    Integral carry[2] = {0};
     ctrl_reset(&ctrl);
     if (fread(imu.gyro_bias_dps, sizeof(q16_t), 3, stdin) != 3)
         return 1;
@@ -91,7 +95,7 @@ int main(void)
     unsigned n = 0;
     while ((bytes = fread(rx + 1, 1, 14, stdin)))
     {
-        if (bytes != 14 || !mpu_update(&imu, rx) || sample(&ctrl, &imu))
+        if (bytes != 14 || !mpu_update(&imu, rx) || sample(&ctrl, &imu, carry))
             return 1;
         ++n;
     }

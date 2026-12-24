@@ -14,8 +14,8 @@ from imu import BURST, CAL_SAMPLES, GYRO, HZ, bias_code, samples, summarize
 Q = 65536
 # Raw and filtered roll; D and bypass roll/pitch; motor SSE and peak;
 # axis and mixer masks (PI, PID, bypass); limited PID roll/pitch;
-# filtered pitch; roll/pitch integral.
-ROW = struct.Struct("=15i")
+# filtered pitch; application and fractional roll/pitch integrals.
+ROW = struct.Struct("=17i")
 TONES = (1, 5, 10, 20, 30, 40, 49.25, 50, 80, 100, 150, 200)
 
 
@@ -67,14 +67,20 @@ class Integral:
     """Audit the unclamped I path with exact integer sums, in Q16.16 codes."""
     def __init__(self):
         self.error = self.weighted = self.actual = 0
+        self.peak_error = self.carry = 0
 
-    def add(self, gyro, value):
+    def add(self, gyro, value, carry):
         self.error -= gyro
         term = (-gyro * int(0.35 * Q)) // Q
         self.weighted += term
         self.actual += term * (Q // HZ) // Q
         if abs(self.actual) >= 200 * Q or self.actual != value:
             raise ValueError("Integral limited or unexpected I configuration")
+        self.carry = carry
+        diff = abs(10000 * carry - 7 * self.error)
+        if diff > 5000 or (diff == 5000 and carry % 2):
+            raise ValueError("Fractional I differs from the exact nominal sum")
+        self.peak_error = max(self.peak_error, diff)
 
     def report(self, axis):
         nominal = 0.35 * self.error / (HZ * Q)
@@ -82,6 +88,7 @@ class Integral:
         actual = self.actual / Q
         print(f"{axis} I (us): nominal {nominal:+.6f}, before final shifts {accumulated:+.6f}, "
               f"actual {actual:+.6f}, shift contribution {actual - accumulated:+.6f}")
+        print(f"  carry {self.carry / Q:+.8f}, peak error {self.peak_error / (10000 * Q):.10f} us")
 
 
 def recording(exe, path):
@@ -99,8 +106,8 @@ def recording(exe, path):
     roll, pitch = Integral(), Integral()
     for i, row in enumerate(replay(exe, bursts, bias), start=CAL_SAMPLES):
         if i > CAL_SAMPLES:  # First tick is below the active throttle threshold.
-            roll.add(row[1], row[13])
-            pitch.add(row[12], row[14])
+            roll.add(row[1], row[13], row[15])
+            pitch.add(row[12], row[14], row[16])
         if i >= 2 * HZ:
             groups[i // HZ in motion].add(row)
     for name, group in zip(("Quiet", "Flagged"), groups):

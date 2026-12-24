@@ -34,12 +34,13 @@ def mix(axes, throttle):
 
 def reference(data, bias):
     rate, integ, filt = [0] * 3, [0] * 3, [0] * 3
+    exact = [0, 0]
     for n, frame in enumerate(BURST.iter_unpack(data)):
         raw = [v * 3996 - b for v, b in zip(frame[4:], bias)]
         delta = [(x - y) * 21922 // Q for x, y in zip(raw, rate)]
         rate = [x + y for x, y in zip(rate, delta)]
         if n == 0:
-            yield (raw[0], rate[0], *([0] * 10), rate[1], 0, 0)
+            yield (raw[0], rate[0], *([0] * 10), rate[1], 0, 0, 0, 0)
             continue
         pi = []
         for i in range(3):
@@ -61,8 +62,10 @@ def reference(data, bias):
             clipped |= clip << m
             motors.append(out)
         change = [abs(a - b) for a, b in zip(*motors[:2])]
+        exact = [limit(total - 7 * r, 200 * 10000) for total, r in zip(exact, rate)]
         yield (raw[0], rate[0], -6*filt[0], -6*filt[1], -6*delta[0], -6*delta[1],
-               sum(v*v for v in change), max(change), limited, clipped, *pid, rate[1], *integ[:2])
+               sum(v*v for v in change), max(change), limited, clipped, *pid, rate[1],
+               *integ[:2], *(round(v / 10000) for v in exact))
 
 
 with tempfile.TemporaryDirectory() as tmp:
