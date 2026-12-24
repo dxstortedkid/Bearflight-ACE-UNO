@@ -14,6 +14,8 @@ UAV firmware for the **Elbear ACE UNO v1.1.0 (8 MB)** development board, powered
 
 ## Explore the project
 
+**Interrupt-driven development:** follow the [new superloop roadmap](docs/development/irq-roadmap.md) and [MIK32 design study](docs/development/irq-study.md). This branch starts with isolated timing experiments. No flight release has been made from this work.
+
 **Firmware development:** see the [architecture roadmap](docs/development/architecture.md) and [receiver-free bench results](firmware/main/README.md#timing-profile). The refactored application has passed initial disarmed checks on the board. Flight validation is pending.
 
 **Research:** [Experimental studies and numerical verification](docs/research.md) covers component tests, inertial calibration, sensor fusion, pressure drift, filtering and the rate controller.
