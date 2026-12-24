@@ -24,9 +24,9 @@ tests and ELF inspection cannot establish physical timing or reset behavior.
 | ID | Deliverable and purpose | Evidence required to close | Software | Board |
 | --- | --- | --- | --- | --- |
 | 00 | [Source and hardware review](irq-study.md) | Compare two releases per stack; identify chip errata and board conflicts | Reviewed | N/A |
-| 01 | [SCR1 trap entry and clock](../../firmware/runtime-lab/) | Check linked entry, stack alignment, saved registers, `mret`, clock source and dividers | Both ELFs checked | Pending |
-| 02 | [Absolute timer deadlines and foreground handoff](../../firmware/runtime-lab/) | Compare 500/1000 Hz, cross low-word wrap, account for skipped periods and late dispatches | Host checks passed | Pending |
-| 03 | [EPIC and GPIO](../../firmware/runtime-lab/epic.md) | Exercise simultaneous sources, clear order, mux shadow, stuck lines and bounded service | Host model and ELF checked | Pending |
+| 01 | [SCR1 trap entry and clock](../../firmware/runtime-lab/) | Check linked entry, stack alignment, saved registers, `mret`, clock source and dividers | ELF checks passed | Serial reset, OSC32M and unit dividers observed |
+| 02 | [Absolute timer deadlines and foreground handoff](../../firmware/runtime-lab/bench.md) | Compare 500/1000 Hz, cross low-word wrap, account for skipped periods and late dispatches | Host checks passed | 60 windows matched predictions |
+| 03 | [EPIC and GPIO](../../firmware/runtime-lab/epic.md) | Exercise simultaneous sources, clear order, mux shadow, stuck lines and bounded service | Host model and ELF checked | TX isolation passed; D2 and simultaneous requests pending |
 | 04 | [Foreground scheduler](../../firmware/runtime-lab/foreground.md) | Test input silence, deferrals, budget enforcement, counter wrap and overload with synthetic work | Six host trials passed | Pending |
 | 05 | [Serial transport](../../firmware/runtime-lab/serial.md) and [receiver boundary](receiver-options.md) | Stress USART interrupts at receiver rates, compare DMA, reject stale or corrupt frames | Host timing and frame checks passed; streaming pending | Receiver deferred |
 | 06 | IMU acquisition | Compare bounded SPI and DMA; verify mode faults, completion, timestamp origin and DRDY availability | Planned | Pending |
@@ -48,8 +48,10 @@ a separate review of boot, reset, expiry and pin ownership.
 truncation, corruption, discontinuities and recovery. Confirm that the receiver
 cannot renew a command from a stale or partial frame.
 
-**Next bench work:** record the three timer windows at each frequency on a receiver-free board before
-enabling a second source. Keep software simulations distinct from bench data.
+**Next bench work:** verify the D2 route with a known pulse source and
+independently count edges. Exercise simultaneous requests and repeat
+timing measurements under bounded synthetic load. Keep cold starts
+separate from USB serial resets.
 
 For each trial state the question before executing it. Record source revision,
 configuration, clock, instrumentation overhead, workload, sample count,

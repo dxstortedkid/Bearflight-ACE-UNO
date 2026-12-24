@@ -28,9 +28,50 @@ python tests/check_elf.py
 
 `scr1-500` and `scr1-1000` differ only in release frequency. Building does
 not upload. The two HEX files are under `.pio/build/<environment>/`. A
-separately authorized bench run uses the matching HEX, a cold boot and
-USART0 at 115200 baud, 8N1. Record consecutive complete groups of three
-lines, the revision, board and clock source. Do not mix the two frequencies.
+separately authorized bench run uses the matching HEX and USART0 at 115200
+baud, 8N1. Record the reset method, revision, board and clock source. Keep
+cold power-on and serial reset trials separate.
+
+### Board capture
+
+After confirming the wiring and port, follow the [USB upload procedure](../../libraries/elbear-ace-uno-bsp/examples/blink/#upload-over-usb)
+with `.pio/build/<environment>/firmware.hex`. Flashing replaces the running
+image. Close all other monitors. With `pyserial` installed, run:
+
+```sh
+python tests/bench.py scr1-500 scr1-500.log --capture /dev/ttyUSB0
+python tests/bench.py scr1-500 scr1-500.log
+```
+
+The first command opens the port, which may reset the board. It sends no
+commands and creates a new local log. The second command replays that log
+offline. Repeat with `scr1-1000`, then `epic-500` after building the
+[optional environment](epic.md#reproduction). Use a distinct log for each
+image. The default is ten consecutive groups of trials 0, 1 and 2, starting
+at trial 0. No lines are skipped. Preserve incomplete runs separately.
+The checker compares event counts to the tables for OSC32M with no external
+GPIO stimulus. A mismatch requires investigation. It applies no timing
+acceptance limit.
+
+### Foreground period measurement
+
+The optional `jitter-500` and `jitter-1000` images repeat only trial 0.
+They store a 32-bit cycle stamp after each new publication is seen in
+the foreground. Each report is followed by a `CYCLES` line containing
+successive unsigned differences, excluding the gap between windows.
+UART work starts only after stopping the timer. The extra sample buffer
+costs 4,000 or 8,000 bytes. Keep these profiles separate from baseline
+timings; recording the stamps changes the foreground code and memory use.
+
+```sh
+pio run -e jitter-500 -e jitter-1000
+python tests/check_elf.py jitter-500 jitter-1000
+```
+
+After uploading each corresponding image, use the same capture command
+with its environment and a new filename. Here `--groups 10` means ten
+baseline windows. The checker requires exactly 999 or 1,999 intervals per
+window and reports absolute errors against 64,000 or 32,000 cycles.
 
 ## Method
 
@@ -83,8 +124,9 @@ actual peak are separate quantities. Six simulated windows, 200,000 schedule
 comparisons against iterative advancement and a publication counter wrap
 passed with undefined-behavior checks enabled.
 
-**Board observations:** pending. The host model covers the arithmetic and
-consumption rules. It does not execute MMIO, interrupt entry or the clock.
+**Board observations, 2026-12-25:** both timer-only images reproduced the
+predicted counts in all 60 windows on one Elbear ACE UNO. See the [bench
+record](bench.md) for the observed delays, instrumentation and limitations.
 
 The [EPIC and GPIO experiment](epic.md) shares the timer test fixture and
 adds an opt-in `epic-500` build. Record the timer-only baselines first.

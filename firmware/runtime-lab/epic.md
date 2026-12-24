@@ -81,8 +81,8 @@ python tests/check_elf.py scr1-500 scr1-1000 epic-500
 
 ## Bench procedure and unresolved cases
 
-**No board results yet.** Record the [two timer baselines](README.md) first.
-The optional `epic-500` image is for a cold boot on USB power with receiver,
+Record the [two timer baselines](README.md) first.
+The optional `epic-500` image is for a bench run on USB power with receiver,
 propulsion and ESCs disconnected. Start with D2 open. The only configured
 external inputs are D2 and the internal TX-empty condition. USART0 reports
 at 115200 baud between windows. The image owns EPIC and GPIO IRQ globally.
@@ -106,3 +106,25 @@ For a separate D2 run use a slow 0–3.3 V pulse source with common ground
 and independently count edges inside each window. Check `both` before
 claiming a simultaneous hardware event. Do not infer sensor sample count
 from the number of GPIO interrupts.
+
+## Board results, 2026-12-25
+
+The [serial-start experiment](bench.md#setup) reproduced all three predicted
+TX counts and masks in ten consecutive groups without an external pulse
+source. Every window had `source=0`, `periods=irq=dispatch=1000`,
+`early=timeout=0`, `irq_late_us=1`, `dispatch_late_us=9` and
+`body_cycles=186`. These last three fields are window maxima. The following
+values were identical across all ten repetitions of each trial.
+
+| Trial | External entries / peak / TX | Isolated mask | Max external body (cycles) | Window span (cycles) |
+| ---: | --- | ---: | ---: | ---: |
+| 0 | 0 / 0 / 0 | 0 | 0 | 64000493 |
+| 1 | 1 / 1 / 1 | 0 | 114 | 64000493 |
+| 2 | 3 / 3 / 3 | 2 | 112 | 64000501 |
+
+`empty`, `both`, `edges`, `no_latch` and `stopped` remained zero. The
+held TX request was isolated without the global cutoff. This stimulus
+occurs at window startup; it does not demonstrate overlap with a timer
+deadline. Physical D2 edge capture, coincident sources and the fallback
+after a failed local mask remain unverified. Keep the three-entry limit
+specific to this diagnostic.
