@@ -54,7 +54,7 @@ Applying the individual accelerometer profile to each 30 s mean vector on the ho
 
 The first gyro calibration mean was +9.75391 / −20.94531 / −3.87109 counts. Integer bias was +9 / −21 / −4. The last 30 s residual on X was +0.11897 °/s with this integer bias or +0.07300 °/s with the fractional mean. The group comparison below separates the effect of calibration timing from rounding.
 
-| Calibration starts (s) | Current median error (°/s) | Fractional median error (°/s) |
+| Calibration starts (s) | Legacy median error (°/s) | Fractional median error (°/s) |
 | --- | ---: | ---: |
 | 0–29 | 0.07234 | 0.05407 |
 | 30–59 | 0.07234 | 0.04441 |
@@ -63,6 +63,23 @@ The first gyro calibration mean was +9.75391 / −20.94531 / −3.87109 counts. 
 | 300–329 | 0.07234 | 0.01626 |
 
 The fractional column above used the unquantized mean. Rounding the bias to Q16.16 changes the 120–149 s entry to 0.01783 °/s; the other displayed entries are unchanged. An unconditional delay alone did not improve the median integer result in these windows. For repeatable bench measurements allow several minutes of settling and inspect the norm. No automatic startup delay or thermal correction was added.
+
+## Comparing separate warm-ups
+
+Use the same sensor, mounting, range and [individual accelerometer profile](README.md#six-position-accelerometer-calibration) for both captures. Keep the stand still throughout each recording. Use separate power cycles and record the time without power. Select the earlier run as the reference **before** examining the repeat.
+
+```sh
+python tools/warmup.py startup.bin repeat.bin
+python tests/warmup.py
+```
+
+The [comparison](tools/warmup.py) checks BFI1 integrity and uses whole 30 s blocks, at least 90 s per file. It applies the individual Q16.16 offset and gain to the averaged raw vector in floating point. The signed deviation is `1000 × (|a| − 1)` in mg (thousandths of g). Taking the norm after averaging reduces the contribution of high-frequency noise. The difference from the final block measures remaining change within the recording. The end of a capture does not guarantee thermal equilibrium.
+
+One-second direction changes from the first 30 s mean help identify movement. A change of inclination between runs affects individual axes; compare within-run changes and the norm. Residual axis calibration errors can still affect the norm.
+
+For a transfer check, fit a straight line to one-second temperature codes and signed norm deviations **only in the reference run**. Use its slope and intercept unchanged on the repeat. Compare RMS deviation from 1 g before and after subtracting the prediction. Exclude all repeat samples outside the reference temperature range and report coverage. The tool also compares means in fixed 0.1 °C bins, retaining bins with at least five seconds from each run in the shared range. Sample counts describe coverage; consecutive readings are correlated.
+
+The model is a stationary host diagnostic. A scalar norm error cannot identify a three-axis correction, discriminate temperature from elapsed time or establish accuracy under acceleration. With little overlap or large differences between matched bins, collect additional traces under controlled conditions. Do not extrapolate or change flight coefficients from a single fit.
 
 ## Fractional gyro calibration
 
