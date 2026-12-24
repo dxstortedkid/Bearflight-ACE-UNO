@@ -47,10 +47,10 @@ def describe(rows):
         print(f"{i * WINDOW:7d} | {block[3]:.2f} | {norm[i]:+.3f} | {norm[i]-norm[-1]:+.3f}")
 
 
-def load(path):
+def load(path, motion=None):
     print(path)
     with path.open("rb") as stream:
-        rows, _ = summarize(stream)
+        rows, _ = summarize(stream, motion)
     if len(rows) < 3 * WINDOW or len(rows) % WINDOW:
         raise ValueError(f"Need at least 90 s in whole {WINDOW} s blocks")
     if any(not 0.8 <= math.hypot(*corrected(r)) <= 1.2 for r in rows):
@@ -113,11 +113,16 @@ if __name__ == "__main__":
     try:
         first = load(args.reference)
         describe(first)
-        second = load(args.repeat)
+        motion = []
+        second = load(args.repeat, motion)
         describe(second)
         print(f"Initial direction difference: "
               f"{angle(corrected(average(first[:WINDOW])), corrected(average(second[:WINDOW]))):.3f} deg")
         score(first, second)
+        if motion:
+            print("Sensitivity check: omit flagged repeat seconds:", *motion)
+            flagged = set(motion)
+            score(first, [row for i, row in enumerate(second) if i not in flagged])
         print("Bin start code | seconds per run | mean |a|-1g per run (mg) | repeat - reference (mg)")
         for k, n, m, x, y in common_bins(first, second):
             print(f"{k * TEMP / 10:14.2f} | {n:3d} {m:3d} | {x:+.3f} {y:+.3f} | {y-x:+.3f}")

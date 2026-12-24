@@ -9,6 +9,12 @@
 
 int main(int argc, char **argv)
 {
+    bool totals = argc > 1 && !strcmp(argv[1], "--yaw");
+    if (totals)
+    {
+        ++argv;
+        --argc;
+    }
     bool legacy = argc == 2 && !strcmp(argv[1], "--legacy");
     if (argc != 1 && !legacy)
         return 2;
@@ -17,6 +23,7 @@ int main(int argc, char **argv)
     mahony_reset(&m);
     uint8_t rx[15] = {0};
     int32_t acc[3] = {0}, gyro[3] = {0};
+    int64_t raw_z = 0, filtered_z = 0, yaw = 0;
     unsigned n = 0;
     size_t bytes;
     while ((bytes = fread(rx + 1, 1, 14, stdin)))
@@ -45,6 +52,15 @@ int main(int argc, char **argv)
         }
         if (!mpu_update(&imu, rx) || !mahony_update(&m, imu.acc_g, imu.gyr_dps))
             return 1;
+        if (totals)
+        {
+            /* Sum rates before multiplying by dt to isolate per-tick rounding. */
+            raw_z += gyro_rate_dps(imu.raw_gyr[2], imu.gyro_bias_dps[2]);
+            filtered_z += imu.gyr_dps[2];
+            yaw += q16_mul(imu.gyr_dps[2], LOOP_DT_Q16);
+            if ((yaw - imu.yaw_deg) % (360LL * Q16_ONE))
+                return 1;
+        }
         if (n % 500 == 0)
         {
             double w = m.q[0] / 65536., x = m.q[1] / 65536.;
@@ -52,11 +68,16 @@ int main(int argc, char **argv)
             double deg = 180.0 / 3.141592653589793;
             double norm = w * w + x * x + y * y + z * z;
             double pitch = 2 * (w * y - z * x) / norm;
-            printf("%u %.6f %.6f %.6f %.6f %.6f %.6f\n", n / 500, imu.roll_deg / 65536.,
+            printf("%u %.6f %.6f %.6f %.6f %.6f %.6f", n / 500, imu.roll_deg / 65536.,
                    imu.pitch_deg / 65536., imu.yaw_deg / 65536.,
                    deg * atan2(2 * (w * x + y * z), norm - 2 * (x * x + y * y)),
                    deg * asin(fmax(-1, fmin(1, pitch))),
                    deg * atan2(2 * (w * z + x * y), norm - 2 * (y * y + z * z)));
+            if (totals)
+                printf(" %.8f %.8f %.8f %.8f", raw_z * LOOP_DT_SEC / Q16_ONE,
+                       filtered_z * LOOP_DT_SEC / Q16_ONE,
+                       filtered_z * (double)LOOP_DT_Q16 / Q16_ONE / Q16_ONE, yaw / (double)Q16_ONE);
+            putchar('\n');
         }
     }
     return ferror(stdin) || n < 500;

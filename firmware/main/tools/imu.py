@@ -69,8 +69,10 @@ def average(rows):
     return tuple(st.fmean(axis) for axis in zip(*rows))
 
 
-def summarize(stream):
+def summarize(stream, motion=None):
     """Keep one-second means, the startup calibration and raw motion bounds."""
+    if motion is None:
+        motion = []
     seconds, block, windows = [], [], []
     low, high = [32767] * 6, [-32768] * 6
     local_span = [0] * 6
@@ -92,8 +94,10 @@ def summarize(stream):
             windows.append(average(block)[4:])
         if len(block) == HZ:
             seconds.append(average(block))
-            for i, axis in enumerate(zip(*(r[:3] + r[4:] for r in block))):
-                local_span[i] = max(local_span[i], max(axis) - min(axis))
+            spans = [max(axis) - min(axis) for axis in zip(*(r[:3] + r[4:] for r in block))]
+            local_span = list(map(max, local_span, spans))
+            if max(spans[:3]) > 128 or max(spans[3:]) > 50:
+                motion.append(len(seconds) - 1)
             block.clear()
     if block or not seconds:
         raise ValueError("Use a whole number of seconds")
@@ -101,7 +105,7 @@ def summarize(stream):
     spans = [hi - lo for hi, lo in zip(high, low)]
     print("Raw peak-to-peak counts AX AY AZ GX GY GZ:", *spans)
     print("Maximum within one second:", *local_span)
-    if max(local_span[:3]) > 128 or max(local_span[3:]) > 50:
+    if motion:
         print("WARNING: check for motion before interpreting stationary bias")
     return seconds, windows
 
@@ -164,17 +168,21 @@ def analyze(seconds, windows):
     return delta
 
 
-def attitude(path):
+def build_attitude(exe):
     root = Path(__file__).resolve().parents[1]
+    subprocess.run(["cc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-Iinclude",
+                    "-Isrc", "tools/attitude.c", "src/gy91/mpu.c", "src/rc_stub.c",
+                    "src/vertical/mahony.c", "-lm", "-o", exe], cwd=root, check=True)
+
+
+def attitude(path):
     with tempfile.TemporaryDirectory() as tmp:
         exe = Path(tmp) / "attitude"
-        subprocess.run(["cc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-Iinclude",
-                        "-Isrc", "tools/attitude.c", "src/gy91/mpu.c", "src/rc_stub.c",
-                        "src/vertical/mahony.c", "-lm", "-o", exe], cwd=root, check=True)
+        build_attitude(exe)
         with path.open("rb") as source:
             bursts = b"".join(struct.pack(">7h", *f[2:9]) for _, f in samples(source))
         for label, args in (("legacy", ["--legacy"]), ("Q16.16", [])):
-            output = subprocess.check_output([exe, *args], input=bursts)
+            output = subprocess.check_output([exe, "--yaw", *args], input=bursts)
             print(f"Gyro calibration: {label}")
             report_attitude(output)
 
@@ -182,7 +190,11 @@ def attitude(path):
 def report_attitude(output):
     rows = [list(map(float, line.split())) for line in output.splitlines()]
     print("Final degrees: complementary R P Y | Mahony R P Y")
-    print(vector(rows[-1][1:4]), "|", vector(rows[-1][4:]))
+    print(vector(rows[-1][1:4]), "|", vector(rows[-1][4:7]))
+    raw, filtered, fixed, integrated = rows[-1][7:]
+    print("Unwrapped complementary yaw (deg), bias-corrected / filtered / Q16 dt / per-tick:",
+          vector([raw, filtered, fixed, integrated]))
+    print(f"Per-tick rounding contribution: {integrated - fixed:+.5f} deg")
     if len(rows) > 30:
         print("Roll/pitch SD from 1 Hz snapshots after 30 s, degrees:")
         for label, col in (("complementary", 1), ("Mahony", 4)):

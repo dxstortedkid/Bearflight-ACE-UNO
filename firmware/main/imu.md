@@ -44,7 +44,7 @@ The board was unpowered for a little over three minutes between the warm check a
 
 ![MPU-6500 temperature, Z acceleration and X angular rate over ten minutes](../../docs/assets/mpu6500-warmup.svg)
 
-Last 30 s mean minus first 30 s mean: **+1.184 °C** on the sensor, acceleration **−1.136 / +0.808 / −15.651 mg** and gyro **+0.05235 / −0.01470 / +0.00133 °/s** (X/Y/Z). The change on Z alone corresponds to about 15.35 cm/s². Temperature and Z acceleration had Pearson r = −0.9898 across 600 one-second means. Time and temperature changed together. Repeat after a longer cool-down before fitting a temperature correction.
+Last 30 s mean minus first 30 s mean: **+1.184 °C** on the sensor, acceleration **−1.136 / +0.808 / −15.651 mg** and gyro **+0.05235 / −0.01470 / +0.00133 °/s** (X/Y/Z). The change on Z alone corresponds to about 15.35 cm/s². Temperature and Z acceleration had Pearson r = −0.9898 across 600 one-second means. Time and temperature changed together. See the [independent repeat](#longer-cool-down-2026-12-24) for the transfer test.
 
 Applying the individual accelerometer profile to each 30 s mean vector on the host gave these deviations of its magnitude from 1 g:
 
@@ -70,7 +70,9 @@ Use the same sensor, mounting, range and [individual accelerometer profile](READ
 
 ```sh
 python tools/warmup.py startup.bin repeat.bin
+python tools/imu.py repeat.bin --attitude
 python tests/warmup.py
+python tests/attitude.py
 ```
 
 The [comparison](tools/warmup.py) checks BFI1 integrity and uses whole 30 s blocks, at least 90 s per file. It applies the individual Q16.16 offset and gain to the averaged raw vector in floating point. The signed deviation is `1000 × (|a| − 1)` in mg (thousandths of g). Taking the norm after averaging reduces the contribution of high-frequency noise. The difference from the final block measures remaining change within the recording. The end of a capture does not guarantee thermal equilibrium.
@@ -80,6 +82,42 @@ One-second direction changes from the first 30 s mean help identify movement. A 
 For a transfer check, fit a straight line to one-second temperature codes and signed norm deviations **only in the reference run**. Use its slope and intercept unchanged on the repeat. Compare RMS deviation from 1 g before and after subtracting the prediction. Exclude all repeat samples outside the reference temperature range and report coverage. The tool also compares means in fixed 0.1 °C bins, retaining bins with at least five seconds from each run in the shared range. Sample counts describe coverage; consecutive readings are correlated.
 
 The model is a stationary host diagnostic. A scalar norm error cannot identify a three-axis correction, discriminate temperature from elapsed time or establish accuracy under acceleration. With little overlap or large differences between matched bins, collect additional traces under controlled conditions. Do not extrapolate or change flight coefficients from a single fit.
+
+### Longer cool-down, 2026-12-24
+
+The USB-only stand stayed disconnected for approximately 11 min 28 s (kernel detach to attach). The recorder opened the port on attachment. The mounting was unchanged; the initial mean acceleration directions differed by 5.093° between runs. The repeat contained 300,000 consecutive frames, periods of 1995–2000 µs, a 191 µs reported peak and no CRC, sequence, timing or sensor faults.
+
+![Temperature codes, calibrated gravity magnitude and gyro changes during two ten-minute runs](../../docs/assets/mpu6500-repeat.svg)
+
+The chart uses five-second means. The gyro panel shows the distance from each run's final 30 s mean. The table compares the first and last 30 s of each run.
+
+| Quantity | Dec 23 reference | Dec 24 repeat |
+| --- | ---: | ---: |
+| Mean temperature code, start → end | 698.48 → 1093.83 | 411.25 → 1002.30 |
+| Temperature change (°C) | +1.184 | +1.770 |
+| Raw Z change (mg) | −15.651 | −18.371 |
+| Temperature vs raw Z, Pearson r (1 s means) | −0.9898 | −0.9871 |
+| Calibrated magnitude deviation, start → end (mg) | +16.049 → +0.590 | +18.443 → +0.619 |
+| Gyro change X / Y / Z (°/s) | +0.05235 / −0.01470 / +0.00133 | +0.09710 / −0.01326 / +0.00601 |
+
+**The linear correction increased the error.** The Dec 23 fit predicted `40.121 − 0.0362445 × temperature_code` mg (−12.101 mg/°C). Of 600 repeat seconds, 554 fell inside the reference range, covering 1.240 °C. Subtracting the prediction raised RMS deviation from **3.541 to 5.213 mg**, with mean residual −5.058 mg. Across 11 matched bins, the repeat mean was 2.535–8.880 mg lower. The similar within-run correlations did not yield a transferable coefficient. Ambient conditions, thermal history and inclination were not independently controlled.
+
+The motion check flagged seconds 26, 27, 33, 270, 273, 322, 334, 335 and 339. Z spanned 359 counts during second 322. The source of these brief excursions is unknown. The largest one-second direction change from the initial 30 s mean was 0.260°. The primary comparison includes all samples. Omitting the nine flagged seconds from the repeat left 548 overlapping seconds and the same conclusion (3.556 → 5.217 mg). Both attitude replays retain every tick.
+
+### Settling before manual calibration
+
+Each row uses the stated 30 s interval. The acceleration column subtracts the final block's magnitude; gyro entries are median Q16.16 calibration errors against the final gyro mean as defined above.
+
+| Start (s) | Remaining magnitude change, Dec 23 / 24 (mg) | Gyro error, Dec 23 / 24 (°/s) |
+| ---: | ---: | ---: |
+| 0 | 15.459 / 17.825 | 0.05407 / 0.09404 |
+| 60 | 6.692 / 7.605 | 0.02921 / 0.04700 |
+| 120 | 3.914 / 4.184 | 0.01783 / 0.03287 |
+| 300 | 1.001 / 0.866 | 0.01626 / 0.01514 |
+
+For this stand, allow about five minutes before precision bench calibration, then check stability and repeat `c` while still. Two runs cannot establish a universal delay or an automatic readiness threshold. The firmware retains its original startup timing and has no temperature correction.
+
+After restoring `mik32v2-stored`, the board reported `[EEPROM] Profile loaded`, offset `{361, 5, 4008}`, gain `{65382, 65292, 65007}`, `DISARMED`, `RC=OFF`, `PRE=0x22` and four STOP commands. Over 7,492 ticks, work was 193/223/761 µs min/mean/max, period 1998–2002 µs and critical peak 221 µs, with zero late finishes, overruns or SPI errors. No EEPROM write or six-face calibration was performed.
 
 ## Fractional gyro calibration
 
@@ -108,6 +146,23 @@ Both runs of `--attitude` use exactly the same raw data and filters. The legacy 
 ![Yaw from the same stationary MPU recording with both calibrations](../../docs/assets/gyro-bias.svg)
 
 The vector residual decreased on each recording. The short timing run had a slightly larger absolute complementary yaw at the end. The 4.45× ratio from the 300–329 s calibration group describes that group's median rate error only. Temperature, calibration noise and fixed-point integration still affect yaw. No in-flight accuracy claim follows from these stationary tests.
+
+### Yaw drift on the independent repeat
+
+On Dec 24 the final three-axis rate residual again decreased (0.17747 → 0.12938 °/s). Absolute final yaw increased for both the complementary filter (+0.235 → −7.474°) and Mahony (−1.451 → −10.582°). The three-axis metric uses the final 30 s, whereas complementary yaw accumulates the Z rate over the entire run after calibration.
+
+`python tools/imu.py repeat.bin --attitude` now reports four unwrapped complementary yaw totals in degrees. The first two integrate bias-corrected and low-pass filtered Z rates using exactly 1/500 s. The third uses the firmware time step, 131/65536 s, on the sum of filtered rates. The last applies the firmware's signed right shift to each increment. The replay checks agreement with application yaw modulo 360° on every tick.
+
+| Recording and bias | Before LPF | After LPF | Q16.16 time step | Per-tick result | Per-tick rounding contribution |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Dec 23 legacy | +8.51113 | +8.49736 | +8.49269 | +6.20784 | −2.28485 |
+| Dec 23 Q16.16 | +3.80019 | +3.78645 | +3.78437 | +1.49878 | −2.28559 |
+| Dec 24 legacy | +2.53299 | +2.51891 | +2.51753 | +0.23488 | −2.28265 |
+| Dec 24 Q16.16 | −5.17832 | −5.19235 | −5.18949 | −7.47426 | −2.28476 |
+
+On Dec 24 the first 256 Z readings averaged −1.78906 counts. The legacy bias was −2; the fractional code was −7149. This difference alone shifts the pre-filter integral by −7.71131° over 599.488 s. Rounding each product toward negative infinity nearly cancelled the positive legacy integral on this run. The same rounding increased the magnitude of the negative Q16.16 result. The arithmetic contribution is measurable without an external heading reference. Physical heading accuracy remains unknown.
+
+An independent integer replay matched the four totals at every one-second snapshot across five recordings (612,000 input frames, both bias modes) and [synthetic rotations](tests/attitude.py) crossing ±180° in both directions. Test carrying fractional increments on the host before changing the application. Keep the shared Q16.16 operations unchanged.
 
 ### Receiver-free hardware check, 2026-12-24
 
@@ -139,6 +194,7 @@ On the board the optional timing image ran the quaternion update on scaled, unca
 ## Troubleshooting
 
 - **Observed:** Z spanned 129 counts across ten minutes, tripping an initial motion warning. The largest span within a single second was 57 counts. The tool now reports both and applies the motion warning to local spans. Inspect slow changes separately.
+- **Observed:** the repeat exceeded the 128-count local acceleration limit in nine seconds. `warmup.py` prints the zero-based seconds and repeats the transfer check without them. Keep the original file, isolate the stand from vibration and inspect the direction trace before accepting a stationary comparison.
 - **Observed:** rounding each normalized quaternion component down failed the 90° synthetic rotation test. Carrying fractional corrections through subsequent updates passed rotations in both directions, slow rotation, tilt, free fall and bias tests.
 
 - **Possible:** no `[BFI1]` marker. Check the image, port, baud rate and reset. `[ERROR]` indicates the oscillator or MPU check failed. Verify D4 wiring with power removed.
