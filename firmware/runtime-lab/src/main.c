@@ -39,6 +39,9 @@ typedef enum
 static LabDeadline schedule;
 static volatile uint32_t published;
 static volatile uint32_t trap_cause, trap_pc;
+#if LAB_JITTER
+static uint32_t stamps[WINDOW_TICKS];
+#endif
 static struct
 {
     uint32_t releases, early, max_late_us, max_body_cycles;
@@ -226,6 +229,10 @@ static void run_window(Trial trial)
     {
         if (!lab_consume(&seen, published))
             continue;
+#if LAB_JITTER
+        /* Each consumption advances seen by at least one, up to WINDOW_TICKS dispatches. */
+        stamps[dispatches] = cycles();
+#endif
         ++dispatches;
         uint32_t target = (uint32_t)START_US + seen * PERIOD_US;
         uint32_t delay = SCR1_TIMER->MTIME - target;
@@ -283,6 +290,12 @@ static void run_window(Trial trial)
     field(" span_cycles=", span);
     field(" timeout=", seen < WINDOW_TICKS);
     text("\r\n");
+#if LAB_JITTER
+    text("CYCLES");
+    for (uint32_t i = 1; i < dispatches; ++i)
+        field(" ", stamps[i] - stamps[i - 1]);
+    text("\r\n");
+#endif
     uint32_t drain = cycles();
     while (!(UART_0->FLAGS & UART_FLAGS_TC_M) && cycles() - drain < ELBEAR_BOARD_CPU_HZ / 100U)
     {
@@ -306,7 +319,7 @@ int main(void)
 #if LAB_EPIC
         run_window(UART_ONCE);
         run_window(UART_HELD);
-#else
+#elif !LAB_JITTER
         run_window(BUSY_FOREGROUND);
         run_window(MASKED_TIMER);
 #endif

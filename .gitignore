@@ -21,3 +21,4 @@ build/
 *.bin
 /firmware/main/recordings/
 /firmware/main/*.log
+/firmware/runtime-lab/*.log

@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""Capture or verify consecutive runs of the SCR1 lab images."""
+
+import argparse
+from pathlib import Path
+from statistics import median
+
+COMMON = "source hz trial periods irq early dispatch irq_late_us dispatch_late_us body_cycles span_cycles timeout"
+EXTERNAL = "ext peak empty both tx edges no_latch isolated stopped ext_cycles"
+
+
+def capture(port, path, groups, jitter):
+    import serial
+
+    # Opening this port may reset the board. Never send commands or overwrite a log.
+    with path.open("xb") as log, serial.Serial(port, 115200, timeout=6, exclusive=True) as uart:
+        for _ in range(groups * (2 if jitter else 3)):
+            line = uart.read_until(b"\n", size=24000 if jitter else 512)
+            log.write(line)
+            log.flush()
+            if not line.endswith(b"\r\n"):
+                raise ValueError(f"timeout or incomplete record: {line!r}")
+
+
+def records(path, env, groups):
+    epic = env == "epic-500"
+    jitter = env.startswith("jitter-")
+    prefix = "EPIC" if epic else "SCR1"
+    keys = set(COMMON.split())
+    if epic:
+        keys.update(EXTERNAL.split())
+    hz = int(env.split("-")[1])
+    lines = path.read_bytes().split(b"\r\n")
+    count = (2 if jitter else 3) * groups
+    if len(lines) != count + 1 or lines[-1]:
+        raise ValueError(f"expected {count} complete CRLF records")
+    rows = []
+    intervals = []
+    for i, line in enumerate(lines[:-1]):
+        tag, *fields = line.decode("ascii").split()
+        if jitter and i % 2:
+            if tag != "CYCLES" or len(fields) != 2 * hz - 1:
+                raise ValueError(f"missing intervals at line {i + 1}")
+            if any(not v.isdecimal() or not 0 < int(v) <= 0xffffffff for v in fields):
+                raise ValueError(f"invalid interval at line {i + 1}")
+            intervals.extend(map(int, fields))
+            continue
+        row = dict(field.split("=") for field in fields)
+        if tag != prefix or row.keys() != keys or len(fields) != len(keys):
+            raise ValueError(f"unexpected fields at line {i + 1}")
+        if any(not v.isdecimal() or int(v) > 0xffffffff for v in row.values()):
+            raise ValueError(f"invalid counter at line {i + 1}")
+        row = {k: int(v) for k, v in row.items()}
+        if row["hz"] != hz or row["trial"] != (0 if jitter else i % 3):
+            raise ValueError(f"unexpected rate or trial at line {i + 1}")
+        rows.append(row)
+    return rows, intervals
+
+
+def distribution(field, values):
+    values = sorted(values)
+    p99 = values[(99 * len(values) - 1) // 100]
+    print(f"  {field}={values[0]}/{median(values):.12g}/{p99}/{values[-1]}")
+
+
+def report(env, rows, intervals):
+    epic = env == "epic-500"
+    failed = []
+    for i, row in enumerate(rows):
+        trial = row["trial"]
+        n = 2 * row["hz"]
+        expected = dict(source=0, periods=n, early=0, timeout=0, irq=n, dispatch=n)
+        if epic:
+            tx = (0, 1, 3)[trial]
+            expected.update(ext=tx, peak=tx, tx=tx, empty=0, both=0, edges=0, no_latch=0,
+                            isolated=2 if trial == 2 else 0, stopped=0)
+        else:
+            expected["irq"] -= 2 if trial == 2 else 0
+            expected["dispatch"] -= 2 if trial else 0
+        for k, v in expected.items():
+            if row[k] != v:
+                failed.append(f"window {i + 1} {k}={row[k]} expected {v}")
+    print(f"{env}: {len(rows)} windows; min/median/p99/max across windows")
+    stride = 1 if intervals else 3
+    for trial in range(stride):
+        subset = rows[trial::stride]
+        print(f"trial={trial}")
+        for field in subset[0]:
+            distribution(field, (r[field] for r in subset))
+    if failed:
+        raise SystemExit("\n".join(failed))
+    if intervals:
+        target = 32000000 // rows[0]["hz"]
+        print(f"{len(intervals)} within-window intervals; nominal={target} cycles")
+        distribution("period_cycles", intervals)
+        distribution("abs_error_cycles", (abs(v - target) for v in intervals))
+    print("PASS: expected clock source, window order and event counts")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("env", choices=["scr1-500", "scr1-1000", "epic-500", "jitter-500", "jitter-1000"])
+    parser.add_argument("log", type=Path)
+    parser.add_argument("--capture", metavar="PORT", help="open serial port; may reset the board")
+    parser.add_argument("--groups", type=int, default=10)
+    args = parser.parse_args()
+    if args.groups < 1:
+        parser.error("--groups must be positive")
+    if args.capture:
+        capture(args.capture, args.log, args.groups, args.env.startswith("jitter-"))
+    report(args.env, *records(args.log, args.env, args.groups))
