@@ -32,6 +32,8 @@ After `[BFI1]` at 500000 baud the [recorder](src/vertical/imu.c) sends 28 little
 
 These are sensor axes with hardware filtering, before mounting rotation, bias subtraction, accelerometer calibration and software filters. Nominal scales: 4096 counts/g, 16.4 counts/(°/s), 333.87 counts/°C for temperature **changes**. Polls are scheduled by the MCU; consecutive polls may read the same conversion.
 
+For per-axis noise, [Welch spectra and filter response](gyro_filters.md) use the same validated recordings and a temporary FFTW3 host executable.
+
 ## Interpretation
 
 Compare first and last 30 s means at fixed orientation. Axis changes include any movement, noise and environmental changes. The first 256 gyro readings approximate the application's 512 ms calibration with the default mounting. The legacy arithmetic right shift of the signed sum rounds toward negative infinity. The tool compares this with the current Q16.16 bias. For each axis the reported residual is the final raw mean minus the candidate bias expressed in counts, divided by 16.4, before software filtering.

@@ -79,7 +79,7 @@ The [public API](include/gy91.h) stays unchanged. [gy91.c](src/gy91.c) handles i
 | [calibration.c](src/gy91/calibration.c) | Stationary window, gyro bias and pressure reference |
 | [bmp280.c](src/gy91/bmp280.c) | Factory coefficients, Q24.8 pressure, temperature and relative altitude |
 
-The driver supports one module. Calibration and BMP coefficients use static storage. IMU and barometer updates still service the receiver between calculations. The default configuration uses 256 samples per calibration window, a 40 Hz input low-pass setting and a 500 ms complementary filter time constant. Only roll and pitch receive accelerometer corrections; yaw can drift.
+The driver supports one module. Calibration and BMP coefficients use static storage. IMU and barometer updates still service the receiver between calculations. The default configuration uses 256 samples per calibration window, a [40 Hz input low-pass setting](gyro_filters.md) and a 500 ms complementary filter time constant. Only roll and pitch receive accelerometer corrections; yaw can drift.
 
 Run the host replay from `firmware/main` with the default configuration. `-Itests` selects the test clock; the test supplies SPI responses and does not link `bus.c`.
 
