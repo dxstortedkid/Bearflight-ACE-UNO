@@ -52,6 +52,8 @@ never authorize output. A disabled backend publishes no valid input.
   A hypothetical 53.33 µs masked interval spans more than two byte times.
   A software queue cannot recover a hardware overrun. Stress RX under timer
   and console load before choosing interrupts or DMA. Include DMA rearm gaps.
+  The [host timing study](../../firmware/runtime-lab/serial.md) isolates these
+  effects with synthetic traffic and a fixed service delay.
 
 ## Alternative radio work
 

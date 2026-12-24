@@ -28,7 +28,7 @@ tests and ELF inspection cannot establish physical timing or reset behavior.
 | 02 | [Absolute timer deadlines and foreground handoff](../../firmware/runtime-lab/) | Compare 500/1000 Hz, cross low-word wrap, account for skipped periods and late dispatches | Host checks passed | Pending |
 | 03 | [EPIC and GPIO](../../firmware/runtime-lab/epic.md) | Exercise simultaneous sources, clear order, mux shadow, stuck lines and bounded service | Host model and ELF checked | Pending |
 | 04 | [Foreground scheduler](../../firmware/runtime-lab/foreground.md) | Test input silence, deferrals, budget enforcement, counter wrap and overload with synthetic work | Six host trials passed | Pending |
-| 05 | [Serial transport and receiver boundary](receiver-options.md) | Stress USART interrupts at receiver rates, compare DMA, reject stale or corrupt frames | Planned | Receiver deferred |
+| 05 | [Serial transport](../../firmware/runtime-lab/serial.md) and [receiver boundary](receiver-options.md) | Stress USART interrupts at receiver rates, compare DMA, reject stale or corrupt frames | Host timing and frame checks passed; streaming pending | Receiver deferred |
 | 06 | IMU acquisition | Compare bounded SPI and DMA; verify mode faults, completion, timestamp origin and DRDY availability | Planned | Pending |
 | 07 | Sensor validation | Inject repeated, missing and late observations; verify freshness and recovery independently of link health | Planned | Pending |
 | 08 | Estimation | Compare delay, noise, precision, memory and runtime using replay and independent references | Planned | Pending |
@@ -44,11 +44,11 @@ a separate review of boot, reset, expiry and pin ownership.
 
 ## Experiment record
 
-**Next host work:** model serial RX at both 115200 and 420000 baud. Separate
-hardware overrun, software queue exhaustion and stale frame consumption.
-Sweep interrupt blocking and DMA rearm gaps before choosing a transport.
-**Next bench work:** record
-the three timer windows at each frequency on a receiver-free board before
+**Next host work:** test bounded stream parsing across arbitrary block boundaries,
+truncation, corruption, discontinuities and recovery. Confirm that the receiver
+cannot renew a command from a stale or partial frame.
+
+**Next bench work:** record the three timer windows at each frequency on a receiver-free board before
 enabling a second source. Keep software simulations distinct from bench data.
 
 For each trial state the question before executing it. Record source revision,
