@@ -4,7 +4,7 @@
 
 The [development branch](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/refactor/app/firmware/main) contains the application refactor. The [v4.6 tag](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/v4.6/firmware/main) preserves the flight-tested original. The refactor has a receiver-free bench baseline only.
 
-**Next task:** test carrying fractional yaw increments in host replay. The [paired analysis](../../firmware/main/imu.md#yaw-drift-on-the-independent-repeat) measured about −2.28° of per-tick rounding drift in each 600 s recording. Check both rotation directions, angle wrap, calibration resets and long stationary runs. Separate numerical agreement from the effect of startup bias. Keep the shared Q16.16 operations unchanged.
+**Next task:** compare 256, 512, 1024 and 2048 gyro calibration samples on the host. Align window ends, hold the evaluation interval fixed and report sensitivity to the flagged seconds. Check both cold and settled windows. The [nominal yaw integrator](../../firmware/main/imu.md#fractional-yaw-integration-on-the-host) removed the accumulated rounding drift in replay, but the result still depends on gyro bias. Keep it on the host pending an MCU timing check. Leave the shared Q16.16 operations unchanged.
 
 The [repeat warm-up](../../firmware/main/imu.md#longer-cool-down-2026-12-24) did not support the proposed temperature correction or an automatic startup delay. `mik32v2-stored` is back on the board with the original [EEPROM profile](../../firmware/main/settings.md). Defer the full six-position UART calibration until the operator is available. Allow about five minutes of settling on this stand, apply in RAM and reset to verify the stored profile. Keep the receiver, ESCs and propulsion battery disconnected.
 
@@ -24,6 +24,7 @@ Retain mode A and the complementary attitude filter. Keep Mahony and vertical es
 | `0b42101`, `951008e` | [EEPROM profile storage](../../firmware/main/settings.md) | 11,284 B RAM, 20,320 B flash. 7,594 disarmed ticks after reconnect, 727 µs peak. |
 | `ac99a8c` | [Fractional gyro bias](../../firmware/main/imu.md#fractional-gyro-calibration) | 309,000 raw frames replayed. `mik32v2-stored`: 11,364 B RAM, 20,436 B flash; 29,992 disarmed ticks, 761 µs peak. |
 | `d195c20`, `e2ad36b` | [Independent warm-up and yaw replay](../../firmware/main/imu.md#longer-cool-down-2026-12-24) | 300,000 new ticks. The prior fit raised RMS deviation from 3.541 to 5.213 mg. Verified yaw totals on 612,000 frames. |
+| `f02423a` | [Yaw integration and calibration timing](../../firmware/main/imu.md#calibration-timing-on-identical-input) | 2,448 snapshots verified. Nominal carry stayed within half an angle code of the 500 Hz integral. Later calibration reduced absolute final yaw in 15/30 and 26/30 windows. |
 
 The [receiver-free baseline](../../firmware/main/README.md#timing-profile) at `a637800` preceded GY-91 extraction. The [board retest](../../firmware/main/README.md#board-retest-after-extraction) recorded 15,002 ticks without deadline misses or SPI errors. The test fixture preserves the captured data and expected trace digest.
 
