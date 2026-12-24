@@ -4,7 +4,9 @@
 
 The [development branch](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/refactor/app/firmware/main) contains the application refactor. The [v4.6 tag](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/v4.6/firmware/main) preserves the flight-tested original. The refactor has a receiver-free bench baseline only.
 
-**Next task:** repeat the [MPU-6500 warm-up test](../../firmware/main/imu.md) after a longer cool-down. Compare the temperature and acceleration changes with the original trace before fitting a thermal correction. Use `--attitude` for paired replay of the legacy and current gyro calibration on independent starts. Repeat the six-face UART calibration after settling. The [stored profile](../../firmware/main/settings.md) survived a USB reconnect in `mik32v2-stored`. Keep the receiver, ESCs and propulsion battery disconnected.
+**Next task:** test carrying fractional yaw increments in host replay. The [paired analysis](../../firmware/main/imu.md#yaw-drift-on-the-independent-repeat) measured about −2.28° of per-tick rounding drift in each 600 s recording. Check both rotation directions, angle wrap, calibration resets and long stationary runs. Separate numerical agreement from the effect of startup bias. Keep the shared Q16.16 operations unchanged.
+
+The [repeat warm-up](../../firmware/main/imu.md#longer-cool-down-2026-12-24) did not support the proposed temperature correction or an automatic startup delay. `mik32v2-stored` is back on the board with the original [EEPROM profile](../../firmware/main/settings.md). Defer the full six-position UART calibration until the operator is available. Allow about five minutes of settling on this stand, apply in RAM and reset to verify the stored profile. Keep the receiver, ESCs and propulsion battery disconnected.
 
 Retain mode A and the complementary attitude filter. Keep Mahony and vertical estimation isolated from flight control. The [stationary test](../../firmware/main/vertical.md#fixed-height-measurements-2026-12-23) measured 31 cm of apparent descent at rest. Independent pressure or distance measurements and live i-BUS/armed testing are deferred until hardware is available.
 
@@ -21,6 +23,7 @@ Retain mode A and the complementary attitude filter. Keep Mahony and vertical es
 | `6bd5600` | [PID and mixer split](../../firmware/main/README.md#controller-regression) | 50,000 deterministic host ticks matched. Controller and mixer entry points remained in SRAM. |
 | `0b42101`, `951008e` | [EEPROM profile storage](../../firmware/main/settings.md) | 11,284 B RAM, 20,320 B flash. 7,594 disarmed ticks after reconnect, 727 µs peak. |
 | `ac99a8c` | [Fractional gyro bias](../../firmware/main/imu.md#fractional-gyro-calibration) | 309,000 raw frames replayed. `mik32v2-stored`: 11,364 B RAM, 20,436 B flash; 29,992 disarmed ticks, 761 µs peak. |
+| `d195c20`, `e2ad36b` | [Independent warm-up and yaw replay](../../firmware/main/imu.md#longer-cool-down-2026-12-24) | 300,000 new ticks. The prior fit raised RMS deviation from 3.541 to 5.213 mg. Verified yaw totals on 612,000 frames. |
 
 The [receiver-free baseline](../../firmware/main/README.md#timing-profile) at `a637800` preceded GY-91 extraction. The [board retest](../../firmware/main/README.md#board-retest-after-extraction) recorded 15,002 ticks without deadline misses or SPI errors. The test fixture preserves the captured data and expected trace digest.
 
