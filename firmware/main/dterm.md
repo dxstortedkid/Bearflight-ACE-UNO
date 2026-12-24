@@ -121,7 +121,7 @@ The arithmetic right shift rounds toward negative infinity. Its cumulative contr
 
 Two recordings from one module constrain generalization. Adjacent samples share filter state. Neither a population variance nor a probability of saturation in flight can be inferred. Synthetic stimuli enter after sensor hardware filtering. The experiments contain no running motors, airframe response, actuator dynamics or measured tracking error. Phase delay excludes sensor conversion, scheduling, communications and mechanics.
 
-Retain the application gains and both low-pass settings. Evaluate fractional integral accumulation with exact references, reset and saturation tests before combining it with mixer feedback. A subsequent closed-loop study must measure recovery and tracking under bounded actuator authority.
+Retain the application gains and both low-pass settings. The [follow-up study](rate_control.md) tests fractional integral accumulation, tracking and recovery under bounded actuator authority.
 
 ## Reproduction and verification
 

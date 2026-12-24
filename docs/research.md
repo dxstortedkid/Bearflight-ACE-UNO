@@ -8,7 +8,7 @@ This report consolidates experiments on the Elbear ACE UNO rev. 1.1.0, a single 
 
 ## Scope and design
 
-The [v4.6 tag](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/v4.6) preserves the flight-tested firmware. This retrospective synthesis covers the subsequent development branch through the [rate controller study](../firmware/main/dterm.md). The [revision history](development/architecture.md#completed-checkpoints) identifies the implementation used at each stage. Questions below reconstruct the purpose of the experiments; the series was exploratory and had no preregistered statistical protocol.
+The [v4.6 tag](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/v4.6) preserves the flight-tested firmware. This retrospective synthesis covers the subsequent development branch through the [closed-loop rate study](../firmware/main/rate_control.md). The [revision history](development/architecture.md#completed-checkpoints) identifies the implementation used at each stage. Questions below reconstruct the purpose of the experiments; the series was exploratory and had no preregistered statistical protocol.
 
 **Apparatus.** MIK32 Amur, external 8 MiB flash, 16 KiB SRAM, 8 KiB EEPROM, nominal OSC32M. The main bench used 3.3 V, common ground, SPI1 on D13/D11/D12, MPU-6500 on D4 and BMP280 on D8. MPU ranges were ±8 g and ±2000 °/s. The default application runs at 500 Hz; barometer updates are requested at 50 Hz. The [environment guide](development/environment.md) specifies the PlatformIO and SDK setup. The standalone receiver and ESC tests used separate images. Inertial and pressure recordings used USB power without propulsion.
 
@@ -165,7 +165,17 @@ The [comparison](../firmware/main/README.md#bmp280-filter-comparison) supports r
 
 **Findings.** No axis limit or loss of mixer range occurred over 598,000 scored recording ticks. D changed integer commands by at most 1 µs in quiet seconds and 2 µs in flagged seconds. At 20 Hz the derivative path had 9.233 ms phase delay relative to a negative ideal derivative, compared with 4.468 ms on bypass. During a +300 to −300 °/s two-axis reversal the filtered derivative peak decreased from 1204.18 to 452.71 µs while mixer clipping increased from seven to twelve ticks. The integral audit isolated a negative contribution of 2.284–2.291 µs from per-tick rounding. The second pitch endpoint changed sign.
 
-**Decision.** Retain gains and filters. Evaluate fractional integral accumulation and mixer-aware anti-windup independently. The simulations impose rates without feedback and provide no estimate of flight stability.
+**Decision.** Retain gains and filters. The imposed-rate comparison isolates the arithmetic. Its lack of feedback motivated a separate closed-loop study.
+
+## 5. Execution constraints and closed-loop response
+
+**Purpose.** An accurate controller calculation can still act on an old measurement or request more torque than the mixer can deliver. Two complementary studies examined execution on MIK32 and the response of the controller to a modeled plant.
+
+**Target code.** The [execution study](development/mik32-execution.md) examined both stored and i-BUS ELF files. SRAM code occupied 9,604 and 9,628 bytes respectively. `rate_pid` was resident in SRAM. `ctrl_reset` called `memset` in flash. At nominal clock the loop budget is 64,000 cycles, while consecutive receiver bytes can arrive about 2,778 cycles apart. Per-tick work alone cannot establish receiver service continuity.
+
+**Calculation and simulation.** The [fractional integrator and SIL experiment](../firmware/main/rate_control.md) verified 1,198,972 recorded axis updates within half a Q16.16 code of the nominal sum. Six controller variants, nine hypothetical rotational plants and four scenarios gave 216 cases at each of two integration resolutions. Conditional integration reduced median peak I from 52.74 to 25.33 µs during the overload and recovery sequence. Feedforward reduced median reversal tracking RMS by 7.7%, while Relax alone increased reversal recovery error across the grid. Under nine simulated missing gyro updates, the maximum ratio of interrupted to uninterrupted peak roll D was 1.369 for the application and 1.492 with fractional I and Feedforward at the primary resolution.
+
+**Decision.** Prioritize observation age, recovery from missing samples and target timing. All new controller algorithms remain host-only. A linear motor model with unmeasured parameters cannot establish flight gains or stability margins.
 
 ## Reproducibility and subsequent studies
 
@@ -182,6 +192,7 @@ python tests/gyro_filters.py
 python tests/baro.py
 python tests/vertical_replay.py
 python tests/dterm.py
+python tests/rate_sil.py
 
 # Paired BFI1 replay, with local files
 a=recordings/2026-12-23/imu-startup.bin

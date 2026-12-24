@@ -18,6 +18,8 @@ UAV firmware for the **Elbear ACE UNO v1.1.0 (8 MB)** development board, powered
 
 **Research:** [Experimental studies and numerical verification](docs/research.md) covers component tests, inertial calibration, sensor fusion, pressure drift, filtering and the rate controller.
 
+**Architecture:** [MIK32 execution and timing](docs/development/mik32-execution.md) traces a control tick through the compiled firmware. The [closed-loop study](firmware/main/rate_control.md) evaluates simulated actuator limits and missing sensor updates.
+
 Follow the [environment setup guide](docs/development/environment.md) to build [Blink](libraries/elbear-ace-uno-bsp/examples/blink/) and check the onboard LED. See [Contributing](CONTRIBUTING.md) for coding and build conventions.
 
 | Section | Contents |

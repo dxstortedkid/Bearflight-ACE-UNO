@@ -4,7 +4,9 @@
 
 The [development branch](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/refactor/app/firmware/main) contains the application refactor. The [v4.6 tag](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/v4.6/firmware/main) preserves the flight-tested original. The refactor has a receiver-free bench baseline only.
 
-**Next host task:** evaluate fractional accumulation of the rate integral. Compare with exact sums on both BFI1 recordings, then test reversals, clamps, resets and recovery before adding mixer-aware anti-windup. Keep changes outside the application until timing and closed-loop behavior can be checked.
+**Next host task:** inject one through ten rejected gyro updates at different command phases. Compare holding the old rate with freezing I and reseeding D at recovery. Check concurrent RC loss and the tenth-error FSM transition. Keep controller candidates on the host pending MCU timing and independent physical validation.
+
+The [MIK32 execution study](mik32-execution.md) distinguishes the 2 ms deadline, the 86.8 µs receiver byte interval and the age of the last valid measurement. The [closed-loop study](../../firmware/main/rate_control.md) found stronger D transients after missing updates, especially with Feedforward. Both results motivate testing observation validity before tuning gains.
 
 The [research report](../research.md) consolidates the bench, replay and synthetic studies. The [derivative study](../../firmware/main/dterm.md) supports retaining both low-pass settings and zero yaw D. It also identified approximately −2.29 µs of integral rounding per axis over each ten-minute replay. Actual motor vibration and dynamic attitude checks remain pending.
 
@@ -34,6 +36,8 @@ Retain mode A and the complementary attitude filter. Keep Mahony and vertical es
 | `0994267` | [Gyro calibration length](../../firmware/main/imu.md#gyro-calibration-window-length) | 976 host comparisons verified. With 2048 samples the largest settled nominal yaw endpoint fell from 9.111° to 2.974° and from 4.605° to 1.297°. |
 | `1052589`, `21cff02` | [Welch spectra and filter replay](../../firmware/main/gyro_filters.md#host-filter-comparison) | 600,000 input frames. PT1 reduced quiet RMS by 30.5–31.9%. PT2 saved another 1.82–2.14% with 0.81 ms more phase delay at 20 Hz. |
 | `bfe0f98` | [D-term, integral and mixer replay](../../firmware/main/dterm.md) | 598,000 scored ticks. D filtering reduced quiet derivative RMS by 57.8–58.5% and added 4.77 ms at 20 Hz. An independent model matched 6,000 mixed-axis ticks. |
+| `cdb50aa`, `c77cc89` | [Fractional integration and closed-loop rate control](../../firmware/main/rate_control.md) | 1,198,972 axis updates within half a code. 216 synthetic cases at two plant resolutions. Anti-windup improved recovery in the six saturated plants. |
+| `8be5fb4` | [Linked MIK32 execution paths](mik32-execution.md) | Stored and i-BUS ELF layouts, SRAM-to-flash calls, stack frame observations and isolated RISC-V integral probes. |
 
 The [receiver-free baseline](../../firmware/main/README.md#timing-profile) at `a637800` preceded GY-91 extraction. The [board retest](../../firmware/main/README.md#board-retest-after-extraction) recorded 15,002 ticks without deadline misses or SPI errors. The test fixture preserves the captured data and expected trace digest.
 

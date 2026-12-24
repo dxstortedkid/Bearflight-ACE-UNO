@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="930" height="325" viewBox="0 0 930 325" role="img" aria-labelledby="title description">
+  <title id="title">Effect of nine missed gyro polls on the simulated roll derivative</title>
+  <desc id="description">Ratios of peak derivative with a gap to the same experiment with fresh samples. The largest ratio in both panels occurs at gain 24 and motor lag 10 milliseconds.</desc>
+  <rect width="930" height="325" fill="white"/>
+  <g font-family="sans-serif" fill="#20354b" text-anchor="middle" font-size="16">
+    <text x="465" y="29" font-size="20" font-weight="bold">Peak roll D with nine missed polls / peak with fresh polls</text>
+    <text x="260" y="66" font-weight="bold">Application PID</text>
+    <text x="680" y="66" font-weight="bold">Fractional I + Feedforward</text>
+    <text x="52" y="101">Gain</text>
+    <g id="labels">
+      <text x="160" y="101">10 ms</text><text x="260" y="101">20 ms</text><text x="360" y="101">40 ms</text>
+      <text x="580" y="101">10 ms</text><text x="680" y="101">20 ms</text><text x="780" y="101">40 ms</text>
+      <text x="52" y="143">6</text><text x="52" y="195">12</text><text x="52" y="247">24</text>
+    </g>
+    <g fill="#eaf3f6" stroke="white" stroke-width="2">
+      <path d="M110 112h300v156H110z M530 112h300v156H530z"/>
+      <path fill="#bddfe1" d="M110 112h100v52H110z M210 216h100v52H210z M630 112h100v52H630z M630 164h100v52H630z"/>
+      <path fill="#73bbc0" d="M110 164h100v52H110z M530 112h100v52H530z M630 216h100v52H630z"/>
+      <path fill="#196875" d="M110 216h100v52H110z M530 164h100v52H530z"/>
+      <path fill="#0b414d" d="M530 216h100v52H530z"/>
+      <path d="M210 112v156 M310 112v156 M630 112v156 M730 112v156 M110 164h300 M110 216h300 M530 164h300 M530 216h300"/>
+    </g>
+    <g font-family="monospace" font-size="18">
+      <text x="160" y="144">1.105</text><text x="260" y="144">1.001</text><text x="360" y="144">1.001</text>
+      <text x="160" y="196">1.216</text><text x="260" y="196">1.013</text><text x="360" y="196">1.000</text>
+      <text x="160" y="248" fill="white">1.369</text><text x="260" y="248">1.092</text><text x="360" y="248">1.003</text>
+      <text x="580" y="144">1.291</text><text x="680" y="144">1.059</text><text x="780" y="144">1.001</text>
+      <text x="580" y="196" fill="white">1.373</text><text x="680" y="196">1.132</text><text x="780" y="196">1.005</text>
+      <text x="580" y="248" fill="white">1.492</text><text x="680" y="248">1.236</text><text x="780" y="248">1.028</text>
+    </g>
+    <text x="465" y="302" font-size="14">Rows: angular acceleration gain [(°/s²)/µs] · Columns: motor time constant · Synthetic 500 Hz loop</text>
+  </g>
+</svg>
