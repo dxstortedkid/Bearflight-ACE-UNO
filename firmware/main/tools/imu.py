@@ -13,6 +13,9 @@ import time
 
 HZ = 500
 FRAME = struct.Struct("<II7h3H")
+BURST = struct.Struct(">7h")
+CAL_SAMPLES = 256
+CAL_MAX_SPREAD = 250
 GYRO = 16.4
 GYRO_Q16 = 3996
 ACCEL = 4096
@@ -88,8 +91,8 @@ def summarize(stream, motion=None):
         for i, v in enumerate(raw[:3] + raw[4:]):
             low[i], high[i] = min(v, low[i]), max(v, high[i])
         block.append(raw)
-        if len(block) == 256:
-            if not seconds and any(hi - lo > 250 for hi, lo in zip(high[3:], low[3:])):
+        if len(block) == CAL_SAMPLES:
+            if not seconds and any(hi - lo > CAL_MAX_SPREAD for hi, lo in zip(high[3:], low[3:])):
                 raise ValueError("First calibration window rejected by gyro spread")
             windows.append(average(block)[4:])
         if len(block) == HZ:
@@ -175,26 +178,59 @@ def build_attitude(exe):
                     "src/vertical/mahony.c", "-lm", "-o", exe], cwd=root, check=True)
 
 
-def attitude(path):
+def settled_yaw(exe, bursts):
+    """Vary the calibration only. Replay the same disjoint tail from zero each time."""
+    stride = HZ * BURST.size
+    size = CAL_SAMPLES * BURST.size
+    if len(bursts) < 360 * stride or len(bursts) % stride:
+        raise ValueError("Settled yaw needs at least 360 whole seconds")
+    starts = range(300, 330)
+    tail = bursts[starts[-1] * stride + size:]
+    results = []
+    for start in (0, *starts):
+        block = bursts[start * stride:start * stride + size]
+        axes = list(zip(*BURST.iter_unpack(block)))[4:]
+        if any(max(axis) - min(axis) > CAL_MAX_SPREAD for axis in axes):
+            raise ValueError(f"Gyro spread exceeded at {start} s; check for motion")
+        output = subprocess.check_output([exe, "--yaw"], input=block + tail)
+        fields = output.splitlines()[-1].split()
+        results.append((float(fields[10]), float(fields[12])))
+    print(f"Same {len(tail) / stride:.3f} s tail, Q16.16 gyro bias. Final yaw (deg):")
+    for label, (startup, *trials) in zip(("application", "nominal carry"), zip(*results)):
+        errors = list(map(abs, trials))
+        wins = sum(e < abs(startup) for e in errors)
+        print(f"{label}: startup {startup:+.5f}; calibration at 300..329 s: "
+              f"median absolute {st.median(errors):.5f}, range {min(errors):.5f}..{max(errors):.5f}, "
+              f"lower absolute endpoint {wins}/{len(errors)}")
+    return results
+
+
+def attitude(path, settled=False):
     with tempfile.TemporaryDirectory() as tmp:
         exe = Path(tmp) / "attitude"
         build_attitude(exe)
         with path.open("rb") as source:
-            bursts = b"".join(struct.pack(">7h", *f[2:9]) for _, f in samples(source))
+            bursts = b"".join(BURST.pack(*f[2:9]) for _, f in samples(source))
         for label, args in (("legacy", ["--legacy"]), ("Q16.16", [])):
             output = subprocess.check_output([exe, "--yaw", *args], input=bursts)
             print(f"Gyro calibration: {label}")
             report_attitude(output)
+        if settled:
+            settled_yaw(exe, bursts)
 
 
 def report_attitude(output):
     rows = [list(map(float, line.split())) for line in output.splitlines()]
     print("Final degrees: complementary R P Y | Mahony R P Y")
     print(vector(rows[-1][1:4]), "|", vector(rows[-1][4:7]))
-    raw, filtered, fixed, integrated = rows[-1][7:]
+    raw, filtered, fixed, integrated, carry_fixed, carry_nominal = rows[-1][7:]
     print("Unwrapped complementary yaw (deg), bias-corrected / filtered / Q16 dt / per-tick:",
           vector([raw, filtered, fixed, integrated]))
     print(f"Per-tick rounding contribution: {integrated - fixed:+.5f} deg")
+    print(f"Host carry (deg), Q16 dt / 1/{HZ} s: {carry_fixed:+.8f} {carry_nominal:+.8f}")
+    print(f"Max absolute error vs summed filtered Z at 1/{HZ} s (deg, 1 Hz snapshots), "
+          "application / Q16 carry / nominal carry:",
+          " ".join(f"{max(abs(r[j] - r[8]) for r in rows):.8f}" for j in (10, 11, 12)))
     if len(rows) > 30:
         print("Roll/pitch SD from 1 Hz snapshots after 30 s, degrees:")
         for label, col in (("complementary", 1), ("Mahony", 4)):
@@ -207,6 +243,8 @@ if __name__ == "__main__":
     parser.add_argument("--capture", metavar="PORT")
     parser.add_argument("--seconds", type=int, default=600)
     parser.add_argument("--attitude", action="store_true", help="compare filters for the bench MPU")
+    parser.add_argument("--settled-yaw", action="store_true",
+                        help="include attitude replay and compare startup vs 300..329 s gyro biases")
     args = parser.parse_args()
     if args.seconds < 2:
         parser.error("Use at least two seconds")
@@ -215,7 +253,7 @@ if __name__ == "__main__":
             capture(args.file, args.capture, args.seconds)
         with args.file.open("rb") as source:
             analyze(*summarize(source))
-        if args.attitude:
-            attitude(args.file)
+        if args.attitude or args.settled_yaw:
+            attitude(args.file, args.settled_yaw)
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"{error}\n")

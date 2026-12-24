@@ -3,6 +3,7 @@
 #include "gy91/sensors.h"
 #include "gyro.h"
 #include "mahony.h"
+#include "yaw.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -24,6 +25,8 @@ int main(int argc, char **argv)
     uint8_t rx[15] = {0};
     int32_t acc[3] = {0}, gyro[3] = {0};
     int64_t raw_z = 0, filtered_z = 0, yaw = 0;
+    YawCarry fixed = {0}, nominal = {0};
+    int64_t fixed_total = 0, nominal_total = 0;
     unsigned n = 0;
     size_t bytes;
     while ((bytes = fread(rx + 1, 1, 14, stdin)))
@@ -47,7 +50,11 @@ int main(int argc, char **argv)
                 }
             }
             if (n == GYRO_CAL_SAMPLES)
+            {
                 mpu_set_reference(&imu);
+                yaw_reset(&fixed);
+                yaw_reset(&nominal);
+            }
             continue;
         }
         if (!mpu_update(&imu, rx) || !mahony_update(&m, imu.acc_g, imu.gyr_dps))
@@ -58,7 +65,11 @@ int main(int argc, char **argv)
             raw_z += gyro_rate_dps(imu.raw_gyr[2], imu.gyro_bias_dps[2]);
             filtered_z += imu.gyr_dps[2];
             yaw += q16_mul(imu.gyr_dps[2], LOOP_DT_Q16);
-            if ((yaw - imu.yaw_deg) % (360LL * Q16_ONE))
+            fixed_total += yaw_fixed_dt(&fixed, imu.gyr_dps[2]);
+            nominal_total += yaw_nominal_dt(&nominal, imu.gyr_dps[2]);
+            if ((yaw - imu.yaw_deg) % (360LL * Q16_ONE) ||
+                (fixed_total - fixed.deg) % (360LL * Q16_ONE) ||
+                (nominal_total - nominal.deg) % (360LL * Q16_ONE))
                 return 1;
         }
         if (n % 500 == 0)
@@ -74,9 +85,10 @@ int main(int argc, char **argv)
                    deg * asin(fmax(-1, fmin(1, pitch))),
                    deg * atan2(2 * (w * z + x * y), norm - 2 * (y * y + z * z)));
             if (totals)
-                printf(" %.8f %.8f %.8f %.8f", raw_z * LOOP_DT_SEC / Q16_ONE,
+                printf(" %.8f %.8f %.8f %.8f %.8f %.8f", raw_z * LOOP_DT_SEC / Q16_ONE,
                        filtered_z * LOOP_DT_SEC / Q16_ONE,
-                       filtered_z * (double)LOOP_DT_Q16 / Q16_ONE / Q16_ONE, yaw / (double)Q16_ONE);
+                       filtered_z * (double)LOOP_DT_Q16 / Q16_ONE / Q16_ONE, yaw / (double)Q16_ONE,
+                       fixed_total / (double)Q16_ONE, nominal_total / (double)Q16_ONE);
             putchar('\n');
         }
     }

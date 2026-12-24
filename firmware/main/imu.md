@@ -162,7 +162,49 @@ On Dec 24 the final three-axis rate residual again decreased (0.17747 → 0.1293
 
 On Dec 24 the first 256 Z readings averaged −1.78906 counts. The legacy bias was −2; the fractional code was −7149. This difference alone shifts the pre-filter integral by −7.71131° over 599.488 s. Rounding each product toward negative infinity nearly cancelled the positive legacy integral on this run. The same rounding increased the magnitude of the negative Q16.16 result. The arithmetic contribution is measurable without an external heading reference. Physical heading accuracy remains unknown.
 
-An independent integer replay matched the four totals at every one-second snapshot across five recordings (612,000 input frames, both bias modes) and [synthetic rotations](tests/attitude.py) crossing ±180° in both directions. Test carrying fractional increments on the host before changing the application. Keep the shared Q16.16 operations unchanged.
+An independent integer replay matched the four totals at every one-second snapshot across five recordings (612,000 input frames, both bias modes) and [synthetic rotations](tests/attitude.py) crossing ±180° in both directions.
+
+### Fractional yaw integration on the host
+
+The [two candidates](tools/yaw.h) use the application's filtered gyro Z. Both keep the signed remainder after rounding to the nearest Q16.16 angle, with ties to the even **final angle**. This keeps the result steady at zero rate after a half-code step. Wrapping to (−180°, 180°] preserves the remainder; setting a new reference clears both fields.
+
+- **Fixed step:** add `rate × 131` to the remainder and divide by 65536. This isolates the effect of rounding every increment down. The step is still 0.05493% short of 2 ms.
+- **Nominal step:** add `rate` to the remainder and divide by 500. The unwrapped result stays within half an angle code (0.00000763°) of `sum(filtered rates) / 500`, in Q16.16 units. This assumes the nominal loop period. Neither method corrects sampling jitter, gyro bias or axis coupling.
+
+```sh
+cc -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/yaw.c -o /tmp/bearflight-yaw
+/tmp/bearflight-yaw
+python tests/attitude.py
+python tools/imu.py startup.bin --settled-yaw
+python tools/imu.py repeat.bin --settled-yaw
+```
+
+`--attitude` reports both candidates alongside the application. The table shows final unwrapped yaw in degrees, using the Q16.16 startup bias. All three integrators start at zero after the first 256 samples.
+
+| Recording | Application | Fixed step with carry | Nominal step with carry |
+| --- | ---: | ---: | ---: |
+| Dec 23 startup, 600 s | +1.49878 | +3.78436 | +3.78645 |
+| Dec 23 warm, 8 s | +0.01646 | +0.04494 | +0.04497 |
+| Dec 23 timing, 10 s | −0.10864 | −0.07239 | −0.07242 |
+| Dec 24 precheck, 6 s | −0.10313 | −0.08287 | −0.08292 |
+| Dec 24 repeat, 600 s | −7.47426 | −5.18950 | −5.19235 |
+
+![Complementary yaw with application rounding and nominal-step carry on both ten-minute traces](../../docs/assets/yaw-carry.svg)
+
+Across all five traces and both gyro bias modes, an independent calculation matched all 2,448 one-second snapshots. Maximum absolute differences from the summed filtered Z integral at 500 Hz were 2.28952° (application), 0.00467° (fixed step with carry) and 0.00000763° (nominal step with carry). These numbers measure arithmetic error. The first long trace ended farther from zero when the negative rounding drift was removed.
+
+The [integer test](tests/yaw.c) checks both denominators against exact accumulated rates at every tick, including half codes, reference reset, full signed rate limits, 300,000 sub-code updates per sign, repeated wraps, reversal and one million deterministic mixed rates. It also passed with undefined-behavior sanitization. At ±360°/s for 5 s the nominal method produces exactly ±1800° before wrapping. The host implementation uses 64-bit arithmetic. Check generated instructions and MCU timing before any application change.
+
+### Calibration timing on identical input
+
+`--settled-yaw` includes `--attitude` and requires at least 360 whole seconds. It compares the initial 256-sample calibration with 30 separate windows starting at seconds 300 through 329. Every trial starts with zero filtered rate and zero yaw, then consumes the same samples from 329.512 s to the end. On each long recording this leaves 135,244 updates (270.488 s) with no overlap between calibration and evaluation. Only the calibration block changes. The replay rejects gyro spreads above 250 counts.
+
+| Nominal carry, Q16.16 bias | Startup yaw (°) | Later absolute yaw, median (°) | Later absolute range (°) | Closer to zero than startup |
+| --- | ---: | ---: | ---: | ---: |
+| Dec 23 | +1.57089 | 1.50692 | 0.08922–6.85379 | 15/30 |
+| Dec 24 | −2.61317 | 1.57868 | 0.09431–4.61076 | 26/30 |
+
+The Dec 24 windows include second 322, flagged for acceleration span. Omitting this window gave a median of 1.57600°. Later calibration helped more consistently in the second recording. Windows share one warm-up and evaluation interval, so they cannot establish a reliable startup delay. Keep the nominal-step candidate on the host pending bias and timing checks. Application firmware, shared fixed-point math and EEPROM are unchanged.
 
 ### Receiver-free hardware check, 2026-12-24
 
