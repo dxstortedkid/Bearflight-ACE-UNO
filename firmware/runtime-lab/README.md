@@ -88,6 +88,7 @@ consumption rules. It does not execute MMIO, interrupt entry or the clock.
 
 The [EPIC and GPIO experiment](epic.md) shares the timer test fixture and
 adds an opt-in `epic-500` build. Record the timer-only baselines first.
+The [foreground scheduling experiment](foreground.md) runs only on the host.
 
 ## Failure analysis
 
