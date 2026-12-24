@@ -16,8 +16,38 @@ enum
 static double rates[6][SIZE], hann[SIZE], input[SIZE];
 static fftw_complex output[BINS];
 
-static int replay(fftw_plan plan)
+/* Optional host comparison: one or two normalized transposed direct form II sections. */
+typedef struct
 {
+    double coeff[5], state[3][2];
+} Section;
+
+static double cascade(Section *sections, int count, unsigned axis, double x)
+{
+    for (int i = 0; i < count; ++i)
+    {
+        const double *c = sections[i].coeff;
+        double *s = sections[i].state[axis];
+        double y = c[0] * x + s[0];
+        s[0] = c[1] * x - c[3] * y + s[1];
+        s[1] = c[2] * x - c[4] * y;
+        x = y;
+    }
+    return x;
+}
+
+static int replay(fftw_plan plan, int compare)
+{
+    Section sections[2] = {0};
+    int32_t count = 0;
+    if (compare)
+    {
+        if (fread(&count, sizeof(count), 1, stdin) != 1 || count < 1 || count > 2)
+            return 1;
+        for (int i = 0; i < count; ++i)
+            if (fread(sections[i].coeff, sizeof(sections[i].coeff), 1, stdin) != 1)
+                return 1;
+    }
     GY91_t imu = {.accel = {{361, 5, 4008}, {65382, 65292, 65007}}};
     int32_t header[] = {LOOP_FREQ_HZ, SIZE, IMU_LPF_ALPHA_Q16};
     if (fwrite(header, sizeof(header), 1, stdout) != 1)
@@ -48,14 +78,14 @@ static int replay(fftw_plan plan)
         }
         if (!mpu_update(&imu, rx))
             return 1;
-        if (n <= HOP)
-            continue; /* Keep filter history, omit startup from the spectra. */
         for (unsigned i = 0; i < 3; ++i)
         {
-            rates[i][used] = gyro_rate_dps(imu.raw_gyr[i], imu.gyro_bias_dps[i]) / (double)Q16_ONE;
-            rates[i + 3][used] = imu.gyr_dps[i] / (double)Q16_ONE;
+            double x = gyro_rate_dps(imu.raw_gyr[i], imu.gyro_bias_dps[i]) / (double)Q16_ONE;
+            rates[i][used] = x;
+            rates[i + 3][used] =
+                count ? cascade(sections, count, i, x) : imu.gyr_dps[i] / (double)Q16_ONE;
         }
-        if (++used < SIZE)
+        if (n <= HOP || ++used < SIZE)
             continue;
         for (unsigned axis = 0; axis < 6; ++axis)
         {
@@ -75,12 +105,14 @@ static int replay(fftw_plan plan)
     return ferror(stdin) || n < HOP + SIZE || fflush(stdout) != 0;
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
+    if (argc != 1 && (argc != 2 || strcmp(argv[1], "--cascade")))
+        return 2;
     fftw_plan plan = fftw_plan_dft_r2c_1d(SIZE, input, output, FFTW_ESTIMATE);
     if (!plan)
         return 1;
-    int status = replay(plan);
+    int status = replay(plan, argc == 2);
     fftw_destroy_plan(plan);
     return status;
 }

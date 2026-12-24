@@ -28,11 +28,16 @@ def build(exe):
                     "-lfftw3", "-lm", "-o", exe], cwd=root, check=True)
 
 
-def replay(exe, bursts):
+def replay(exe, bursts, sections=()):
     n, partial = divmod(len(bursts), BURST.size)
     if partial or n < HOP + SIZE:
         raise ValueError("Need at least six seconds of complete MPU bursts")
-    data = memoryview(subprocess.check_output([exe], input=bursts))
+    command = [exe]
+    if sections:
+        command.append("--cascade")
+        bursts = (struct.pack("=i", len(sections))
+                  + b"".join(struct.pack("=5d", *section) for section in sections) + bursts)
+    data = memoryview(subprocess.check_output(command, input=bursts))
     count = (n - SIZE) // HOP
     width = BINS * BIN.size
     if len(data) != HEADER.size + count * 6 * width:
@@ -102,12 +107,17 @@ def persistence(windows, starts, axis, frequency):
     return sum(matches), len(matches)
 
 
-def analyze(exe, path):
+def load(path):
     motion = []
     with path.open("rb") as stream:
         summarize(stream, motion)
         stream.seek(0)
         bursts = b"".join(BURST.pack(*frame[2:9]) for _, frame in samples(stream))
+    return bursts, motion
+
+
+def analyze(exe, path):
+    bursts, motion = load(path)
     _, windows = replay(exe, bursts)
     groups = welch(windows, motion)
     print(f"{len(windows)} windows, flagged seconds: {motion}")
@@ -135,25 +145,35 @@ def analyze(exe, path):
     return groups
 
 
-def response(exe):
+def probe(exe, sections=()):
     """Measure gain and phase from integer test inputs after a two-second lead-in."""
     cycle = [round(1000 * sum(math.sin(math.tau * f * n / HZ) for f in FREQUENCIES))
              for n in range(HZ)]
     bursts = b"".join(BURST.pack(0, 0, 4096, 0, cycle[n % HZ] if n >= HZ else 0, n % 2, 0)
                       for n in range(HOP + SIZE))
-    alpha, (block,) = replay(exe, bursts)
-    pole = 1 - alpha
-    cutoff = math.acos(1 - alpha**2 / (2 * pole)) * HZ / math.tau
-    print(f"LPF alpha {alpha:.8f}; linear -3 dB {cutoff:.3f} Hz; "
-          f"DC group delay {1000 * pole / (alpha * HZ):.3f} ms")
-    print("Synthetic input: Hz | gain dB | phase deg | phase delay ms")
+    alpha, (block,) = replay(exe, bursts, sections)
     ratios = {}
     for f in FREQUENCIES:
         offset = round(f / DF) * BIN.size
         x, y = (complex(*BIN.unpack_from(block[i], offset)) for i in (0, 3))
         ratios[f] = y / x
-        phase = cmath.phase(ratios[f])
-        print(f"{f:3d} | {20 * math.log10(abs(ratios[f])):7.3f} | {math.degrees(phase):7.3f} | "
+    return alpha, ratios
+
+
+def half_power(alpha):
+    return math.acos(1 - alpha**2 / (2 * (1 - alpha))) * HZ / math.tau
+
+
+def response(exe):
+    alpha, ratios = probe(exe)
+    pole = 1 - alpha
+    cutoff = half_power(alpha)
+    print(f"LPF alpha {alpha:.8f}; linear -3 dB {cutoff:.3f} Hz; "
+          f"DC group delay {1000 * pole / (alpha * HZ):.3f} ms")
+    print("Synthetic input: Hz | gain dB | phase deg | phase delay ms")
+    for f, ratio in ratios.items():
+        phase = cmath.phase(ratio)
+        print(f"{f:3d} | {20 * math.log10(abs(ratio)):7.3f} | {math.degrees(phase):7.3f} | "
               f"{-1000 * phase / (math.tau * f):.3f}")
     return alpha, ratios
 
