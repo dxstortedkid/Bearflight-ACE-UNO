@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""Check the linked trap path with the pinned MIK32 toolchain."""
+
+import os
+from pathlib import Path
+import re
+import subprocess
+
+core = Path(os.environ.get("PLATFORMIO_CORE_DIR", Path.home() / ".platformio"))
+prefix = core / "packages/toolchain-riscv/bin/riscv-none-elf-"
+
+
+def check(elf):
+    def run(tool, *args):
+        return subprocess.check_output([str(prefix) + tool, *args, elf], text=True)
+
+    symbols = {}
+    for line in run("nm", "-n").splitlines():
+        addr, kind, name = line.split()
+        symbols[name] = int(addr, 16)
+        if name == "raw_trap_handler":
+            assert kind == "T", "SDK weak handler still selected"
+
+    base = symbols["__RAM_TEXT_START__"]
+    entry = symbols["__TRAP_TEXT_START__"]
+    handler = symbols["raw_trap_handler"]
+    # The linker can omit an unreferenced PROVIDE(__RAM_TEXT_END__).
+    end = base + symbols["__RAM_TEXT_IMAGE_END__"] - symbols["__RAM_TEXT_IMAGE_START__"]
+    assert base == 0x02000000 and entry % 64 == 0
+    assert base <= entry < handler < end <= symbols["_end"] <= symbols["_heap_end"]
+    assert symbols["published"] % 4 == 0
+    stub = run("objdump", "-d", f"--start-address={entry}", f"--stop-address={entry + 4}")
+    assert re.search(rf"\bj\s+{handler:x} <raw_trap_handler>", stub), stub
+    body = run("objdump", "-d", "--disassemble=raw_trap_handler")
+    assert len(re.findall(r"\bmret\b", body)) == 1
+    assert not re.search(r"\b(?:jal|jalr|jr|call|ret)\b", body), "ISR must remain a leaf"
+    for dest in re.findall(r"\b(?:j|b\w+)\s+(?:\S+,)?([0-9a-f]+) <", body):
+        assert handler <= int(dest, 16) < end, dest
+    changes = [int(n) for n in re.findall(r"\baddi?\s+sp,sp,(-?\d+)", body)]
+    frame = -changes[0]
+    assert changes == [-frame, frame] and frame > 0 and frame % 16 == 0
+    saves = re.findall(r"\bsw\s+(\w+),(\d+)\(sp\)", body)
+    restores = re.findall(r"\blw\s+(\w+),(\d+)\(sp\)", body)
+    assert saves and sorted(saves) == sorted(restores)
+    print(f"{elf.parent.name}: entry={entry:#x} ISR={handler:#x} frame={frame} B "
+          f"saved={len(saves)} ram_text={end-base} B static={symbols['_end']-base} B")
+
+
+if __name__ == "__main__":
+    for hz in (500, 1000):
+        check(Path(f".pio/build/scr1-{hz}/firmware.elf"))

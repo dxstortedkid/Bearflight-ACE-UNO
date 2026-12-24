@@ -24,8 +24,8 @@ tests and ELF inspection cannot establish physical timing or reset behavior.
 | ID | Deliverable and purpose | Evidence required to close | Software | Board |
 | --- | --- | --- | --- | --- |
 | 00 | [Source and hardware review](irq-study.md) | Compare two releases per stack; identify chip errata and board conflicts | Reviewed | N/A |
-| 01 | SCR1 trap entry and clock | Check linked entry, stack alignment, saved registers, `mret`, clock source and dividers | In progress | Pending |
-| 02 | Absolute timer deadlines and foreground handoff | Compare 500/1000 Hz, cross low-word wrap, account for skipped periods and late dispatches | In progress | Pending |
+| 01 | [SCR1 trap entry and clock](../../firmware/runtime-lab/) | Check linked entry, stack alignment, saved registers, `mret`, clock source and dividers | Both ELFs checked | Pending |
+| 02 | [Absolute timer deadlines and foreground handoff](../../firmware/runtime-lab/) | Compare 500/1000 Hz, cross low-word wrap, account for skipped periods and late dispatches | Host checks passed | Pending |
 | 03 | EPIC and GPIO | Exercise simultaneous sources, clear order, mux shadow, stuck lines and bounded service | Planned | Pending |
 | 04 | Foreground scheduler | Test input silence, deferrals, budget enforcement, counter wrap and overload with synthetic work | Planned | Pending |
 | 05 | [Serial transport and receiver boundary](receiver-options.md) | Stress USART interrupts at receiver rates, compare DMA, reject stale or corrupt frames | Planned | Receiver deferred |
@@ -43,6 +43,11 @@ exclusively in separately selected bench builds. Any physical output requires
 a separate review of boot, reset, expiry and pin ownership.
 
 ## Experiment record
+
+**Next host work:** model simultaneous EPIC requests and a persistent source.
+Check that a stuck line cannot monopolize dispatch. **Next bench work:** record
+the three timer windows at each frequency on a receiver-free board before
+enabling a second source. Keep software simulations distinct from bench data.
 
 For each trial state the question before executing it. Record source revision,
 configuration, clock, instrumentation overhead, workload, sample count,
