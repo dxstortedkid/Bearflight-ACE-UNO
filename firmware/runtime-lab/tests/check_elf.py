@@ -31,7 +31,8 @@ def check(elf):
     assert base == 0x02000000 and entry % 64 == 0
     assert base <= entry < handler < end <= symbols["_end"] <= symbols["_heap_end"]
     assert symbols["published"] % 4 == 0
-    cli = elf.parent.name.startswith("core-cli")
+    config = elf.parent.name == "core-config"
+    cli = config or elf.parent.name.startswith("core-cli")
     if cli or elf.parent.name in ("core", "core-fault", "core-load"):
         for name in ("schedule_begin", "schedule_end", "task_run", "task_request",
                      "schedule_background", "timer_now", "timer_tick", "supervise",
@@ -41,6 +42,11 @@ def check(elf):
         assert ("console_rx" in symbols) == ("cli_step" in symbols) == cli
         if cli:
             assert base <= symbols["cli_step"] < end
+        for name in ("store_load", "store_save", "HAL_EEPROM_Write", "HAL_EEPROM_Erase"):
+            assert (name in symbols) == config, name
+        if config:
+            assert base <= symbols["config_command"] < end
+            assert symbols["main"] >= 0x80000000
     if elf.parent.name.startswith("budget-"):
         assert "math_run" not in symbols
         for name in ("normalize", "math_filter", "math_vector", "math_quat", "math_pid", "math_pipeline"):

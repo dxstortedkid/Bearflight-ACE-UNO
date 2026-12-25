@@ -2,6 +2,9 @@
 #pragma once
 #include "mpu6500.h"
 #include "observation.h"
+#if CORE_CONFIG
+#include "config/settings.h"
+#endif
 
 enum
 {
@@ -33,6 +36,9 @@ typedef struct
     int32_t filtered[3]; /* Gyro counts with six fractional bits. */
     uint32_t dt;
     uint32_t reads, seeds, steps, expired, faults, configured, rejected, last_error;
+#if CORE_CONFIG
+    Settings settings;
+#endif
 } Imu;
 
 typedef struct

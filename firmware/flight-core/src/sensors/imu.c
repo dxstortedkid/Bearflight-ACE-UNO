@@ -88,6 +88,33 @@ void imu_supervise(Imu *imu, uint32_t now)
     }
 }
 
+#if CORE_CONFIG
+static int16_t negate(int16_t v)
+{
+    return v == INT16_MIN ? INT16_MAX : -v;
+}
+
+static void align_xy(int16_t v[3], uint32_t yaw)
+{
+    int16_t x = v[0], y = v[1];
+    switch (yaw)
+    {
+    case 90:
+        v[0] = negate(y);
+        v[1] = x;
+        break;
+    case 180:
+        v[0] = negate(x);
+        v[1] = negate(y);
+        break;
+    case 270:
+        v[0] = y;
+        v[1] = negate(x);
+        break;
+    }
+}
+#endif
+
 static bool accept(Imu *imu, Observation job, uint32_t now, uint32_t period,
                    const MpuSample *sample)
 {
@@ -99,6 +126,10 @@ static bool accept(Imu *imu, Observation job, uint32_t now, uint32_t period,
         return false;
     }
     imu->sample = *sample;
+#if CORE_CONFIG
+    align_xy(imu->sample.accel, imu->settings.yaw_deg);
+    align_xy(imu->sample.gyro, imu->settings.yaw_deg);
+#endif
     imu->dt = dt;
     return true;
 }
@@ -110,9 +141,16 @@ void imu_filter(Imu *imu)
         ++imu->seeds;
     else
         ++imu->steps;
-    /* One-pole bench smoother, tau = 2 ms. The Q8 weight is at most 256;
+    /* One-pole bench smoother. The Q8 weight is at most 256;
      * 65535 * 64 * 256 plus the rounding offset fits signed int32. */
-    int32_t weight = (int32_t)((256U * dt + (dt + 2000U) / 2) / (dt + 2000U));
+#if CORE_CONFIG
+    /* A seed bypasses weighting, including when smoothing is disabled. */
+    uint32_t tau = dt ? imu->settings.tau_us : 1U;
+#else
+    const uint32_t tau = 2000;
+#endif
+    uint32_t divisor = dt + tau;
+    int32_t weight = (int32_t)((256U * dt + divisor / 2) / divisor);
     for (unsigned i = 0; i < 3; ++i)
     {
         int32_t raw = imu->sample.gyro[i] * GYRO_SCALE;

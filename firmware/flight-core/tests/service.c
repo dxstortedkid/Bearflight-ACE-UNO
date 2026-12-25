@@ -101,6 +101,9 @@ static void test_health_only(void)
 
 int main(void)
 {
+#if CORE_CONFIG
+    imu.settings = settings_defaults();
+#endif
     target = UINT32_MAX - 100000;
     sequence = UINT32_MAX - 20;
     imu.due = target;
@@ -161,5 +164,27 @@ int main(void)
         assert(imu.filtered[0] >= -32768 * GYRO_SCALE && imu.filtered[0] <= 32767 * GYRO_SCALE);
     }
     assert(imu.steps == 100001 && imu.seeds == 3 && imu.faults == 4);
+#if CORE_CONFIG
+    const int16_t expected[][2] = {
+        {INT16_MIN, 1}, {-1, INT16_MIN}, {INT16_MAX, -1}, {1, INT16_MAX}};
+    const uint8_t sample[] = {0x80, 0, 0, 1, 0xff, 0xff};
+    memcpy(regs + 0x3b, sample, sizeof sample);
+    memcpy(regs + 0x43, sample, sizeof sample);
+    imu.settings.tau_us = 0;
+    for (unsigned i = 0; i < 4; ++i)
+    {
+        imu.settings.yaw_deg = i * 90;
+        step(0);
+        for (unsigned j = 0; j < 3; ++j)
+        {
+            int16_t value = j == 2 ? -1 : expected[i][j];
+            assert(imu.sample.gyro[j] == value && imu.sample.accel[j] == value);
+            assert(imu.filtered[j] == value * GYRO_SCALE);
+        }
+    }
+    imu.dt = 0;
+    imu_filter(&imu);
+    assert(imu.filtered[0] == GYRO_SCALE);
+#endif
     puts("PASS: setup, retry, expiry, wrap, variable dt, extrema and status backpressure");
 }

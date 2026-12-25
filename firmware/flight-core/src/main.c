@@ -25,6 +25,32 @@ static Report report;
 static Runtime app;
 static bool sample_ready;
 static uint32_t previous_expired, previous_rejected, previous_violations;
+#if CORE_CONFIG
+_Static_assert(CORE_CLI && !CORE_LOAD_TEST && !CORE_FAULT_TEST, "Dedicated maintenance image");
+static Cli cli;
+
+/* EEPROM operations can span multiple releases. Leave the loop permanently
+ * before the first erase and require reset even after verification failure. */
+static void maintenance(void)
+{
+    __asm__ volatile("csrci mstatus, 8" ::: "memory");
+    bool ok = config_allowed(&cli.config, &app.safety) &&
+              store_save(&eeprom_port, &cli.config.boot, cli.config.pending);
+    const char *message = ok ? "saved verified; reset\r\n" : "save failed; reset\r\n";
+    while (*message)
+    {
+        uint32_t start = cycles();
+        while (!console_ready() && cycles() - start < 32000U)
+        {
+        }
+        if (!console_ready())
+            break;
+        console_write(*message++);
+    }
+    for (;;)
+        __asm__ volatile("nop");
+}
+#endif
 
 #if CORE_FAULT_TEST
 static uint32_t test_exchange(uint8_t *bytes, unsigned count)
@@ -93,7 +119,9 @@ RAM_CODE static void supervise(void)
 static void capture(void)
 {
 #if CORE_CLI
+#if !CORE_CONFIG
     static Cli cli;
+#endif
     extern char _end[], __RAM_TEXT_START__[];
     cli_step(&cli, &console_rx, &report, &imu, &app,
              (uintptr_t)_end - (uintptr_t)__RAM_TEXT_START__);
@@ -136,6 +164,10 @@ static Runtime app = {.health = {.run = health, .budget_us = 60},
 
 static void dispatch(Scheduler *s)
 {
+#if CORE_CONFIG
+    if (cli.config.confirming && s->tick - cli.config.requested_at >= 5000U)
+        cli.config.confirming = false;
+#endif
     task_run(s, &app.health, timer_now);
     task_run(s, &app.poll, timer_now);
     if (sample_ready)
@@ -183,6 +215,11 @@ int main(void)
 {
     if (!board_init())
         return 1;
+#if CORE_CONFIG
+    cli.config.boot = store_load(&eeprom_port);
+    cli.config.pending = cli.config.boot.active;
+    imu.settings = cli.config.boot.active;
+#endif
     uint32_t origin = CORE_FAULT_TEST ? 0U - 2000000U : 0U;
     imu.due = origin + 120000U;
     imu.phase = IMU_PROBE;
@@ -193,5 +230,9 @@ int main(void)
         if (tick != app.schedule.tick &&
             schedule_begin(&app.schedule, tick, origin + tick * TICK_US, timer_now()))
             dispatch(&app.schedule);
+#if CORE_CONFIG
+        if (cli.config.commit)
+            maintenance();
+#endif
     }
 }

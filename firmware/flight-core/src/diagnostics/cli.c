@@ -41,7 +41,12 @@ RAM_CODE static void respond(Command cmd, Report *r, const ConsoleRx *rx, const 
     switch (cmd)
     {
     case HELP:
+#if CORE_CONFIG
+        r->cursor = "help status tasks health faults sensors resources version "
+                    "target config get set defaults diff save confirm\r\n";
+#else
         r->cursor = "help status tasks health faults sensors resources version\r\n";
+#endif
         break;
     case VERSION:
         r->cursor =
@@ -139,10 +144,19 @@ RAM_CODE void cli_step(Cli *cli, ConsoleRx *rx, Report *reply, const Imu *imu, c
             if (!cli->length && !cli->invalid)
                 continue;
             cli->line[cli->length] = 0;
+            Command cmd = cli->invalid ? UNKNOWN : lookup(cli->line);
+#if CORE_CONFIG
+            if (cli->invalid || cmd != UNKNOWN)
+                cli->config.confirming = false;
+#endif
             if (cli->invalid)
                 reply->cursor = "error invalid\r\n";
+#if CORE_CONFIG
+            else if (cmd == UNKNOWN)
+                config_command(&cli->config, cli->line, reply, app);
+#endif
             else
-                respond(lookup(cli->line), reply, rx, imu, app, static_bytes);
+                respond(cmd, reply, rx, imu, app, static_bytes);
             cli->length = 0;
             cli->invalid = false;
             return;
