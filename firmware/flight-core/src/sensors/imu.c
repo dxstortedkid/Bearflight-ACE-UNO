@@ -79,27 +79,34 @@ static void invalidate(Imu *imu)
         imu->filtered[i] = 0;
 }
 
-static void supervise(Imu *imu, uint32_t now)
+void imu_supervise(Imu *imu, uint32_t now)
 {
-    if (observation_expire(&imu->gate, now, STALE_US))
+    if (imu->phase == IMU_STREAM && observation_expire(&imu->gate, now, STALE_US))
     {
         ++imu->expired;
         invalidate(imu);
     }
 }
 
-static void accept(Imu *imu, Observation job, uint32_t now, const MpuSample *sample)
+static bool accept(Imu *imu, Observation job, uint32_t now, uint32_t period,
+                   const MpuSample *sample)
 {
     uint32_t dt;
-    ObservationResult result = observation_offer(&imu->gate, job, now, PERIOD_US, &dt);
+    ObservationResult result = observation_offer(&imu->gate, job, now, period, &dt);
     if (result != OBS_SEED && result != OBS_STEP)
     {
         ++imu->rejected;
-        return;
+        return false;
     }
     imu->sample = *sample;
     imu->dt = dt;
-    if (result == OBS_SEED)
+    return true;
+}
+
+void imu_filter(Imu *imu)
+{
+    uint32_t dt = imu->dt;
+    if (!dt)
         ++imu->seeds;
     else
         ++imu->steps;
@@ -108,7 +115,7 @@ static void accept(Imu *imu, Observation job, uint32_t now, const MpuSample *sam
     int32_t weight = (int32_t)((256U * dt + (dt + 2000U) / 2) / (dt + 2000U));
     for (unsigned i = 0; i < 3; ++i)
     {
-        int32_t raw = sample->gyro[i] * GYRO_SCALE;
+        int32_t raw = imu->sample.gyro[i] * GYRO_SCALE;
         if (!dt)
             imu->filtered[i] = raw;
         else
@@ -119,23 +126,22 @@ static void accept(Imu *imu, Observation job, uint32_t now, const MpuSample *sam
     }
 }
 
-void imu_service(Imu *imu, const ImuPort *port, uint32_t sequence, uint32_t target)
+bool imu_poll(Imu *imu, const ImuPort *port, uint32_t sequence, uint32_t target, uint32_t period)
 {
     uint32_t error;
     if (imu->phase != IMU_STREAM)
         error = setup(imu, port, sequence);
     else
     {
-        supervise(imu, port->now());
         MpuSample sample;
         error = mpu_sample(port->exchange, &sample);
         Observation job = {sequence, target, port->now()};
-        supervise(imu, job.completed);
+        imu_supervise(imu, job.completed);
         if (!error)
         {
             ++imu->reads;
-            if (sample.status)
-                accept(imu, job, port->now(), &sample);
+            if (sample.status && accept(imu, job, port->now(), period, &sample))
+                return true;
             if (job.completed - imu->gate.last >= SILENCE_US)
                 error = IMU_SILENT;
         }
@@ -149,4 +155,5 @@ void imu_service(Imu *imu, const ImuPort *port, uint32_t sequence, uint32_t targ
         imu->phase = IMU_BUS;
         imu->due = port->now() + RETRY_US;
     }
+    return false;
 }

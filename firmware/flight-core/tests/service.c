@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-#include "status.h"
+#include "diagnostics/status.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -45,10 +45,12 @@ static uint32_t exchange(uint8_t *frame, unsigned count)
 static void step(uint32_t delay)
 {
     const ImuPort port = {start, exchange, now};
-    target += PERIOD_US;
+    target += TICK_US;
     clock_us = target + delay;
     calls = 0;
-    imu_service(&imu, &port, ++sequence, target);
+    imu_supervise(&imu, now());
+    if (imu_poll(&imu, &port, ++sequence, target, TICK_US))
+        imu_filter(&imu);
     assert(calls <= 1);
 }
 
@@ -67,10 +69,10 @@ static void configure(void)
 static void test_status(void)
 {
     Report r = {0};
-    Timing timing = {.peak_us = 432, .skipped = UINT32_MAX};
-    snapshot(&r, &imu, &timing, UINT32_MAX, false);
-    snapshot(&r, &imu, &timing, 1, true);
-    assert(timing.drops == 1);
+    Runtime app = {.schedule = {.peak_us = 432, .skipped = UINT32_MAX, .tick = UINT32_MAX}};
+    snapshot(&r, &imu, &app, false);
+    snapshot(&r, &imu, &app, true);
+    assert(r.drops == 1);
     char line[500];
     unsigned n = 0;
     while (r.cursor)

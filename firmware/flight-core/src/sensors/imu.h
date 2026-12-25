@@ -5,7 +5,6 @@
 
 enum
 {
-    PERIOD_US = 1000,
     STALE_US = 3000,
     SILENCE_US = 50000,
     RETRY_US = 250000,
@@ -43,8 +42,10 @@ typedef struct
     uint32_t (*now)(void);
 } ImuPort;
 
-/* Zero-initialize before setting the first bus deadline. Call once per dispatch. */
-void imu_service(Imu *imu, const ImuPort *port, uint32_t sequence, uint32_t target);
+/* Supervise even on empty polls. Consume the sample event once in the same dispatch. */
+void imu_supervise(Imu *imu, uint32_t now);
+bool imu_poll(Imu *imu, const ImuPort *port, uint32_t sequence, uint32_t target, uint32_t period);
+void imu_filter(Imu *imu);
 
 static inline bool imu_valid(const Imu *imu)
 {

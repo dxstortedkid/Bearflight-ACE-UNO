@@ -7,14 +7,16 @@ import re
 
 FIELDS = ("test tick phase gate valid config reads seeds steps expired faults last rejected "
           "skip over peak_us drops dt ax ay az gx gy gz fx fy fz").split()
+RUNTIME = "load checks health poll filter snap tx defer merge budget".split()
 
 
-def parse(line):
+def parse(line, legacy=False):
+    fields = FIELDS if legacy else FIELDS[:-9] + RUNTIME + FIELDS[-9:]
     parts = line.removesuffix(b"\r\n").split(b" ")
-    if not line.endswith(b"\r\n") or parts[0] != b"CORE" or len(parts) != len(FIELDS) + 1:
+    if not line.endswith(b"\r\n") or parts[0] != b"CORE" or len(parts) != len(fields) + 1:
         raise ValueError(f"incomplete record: {line!r}")
     row = {}
-    for key, part in zip(FIELDS, parts[1:]):
+    for key, part in zip(fields, parts[1:]):
         name, _, value = part.partition(b"=")
         if name != key.encode() or not re.fullmatch(rb"-?[0-9]+", value):
             raise ValueError(f"expected {key}, got {part!r}")
@@ -25,20 +27,30 @@ def parse(line):
     return row
 
 
-def check(lines, fault):
+def check(lines, env, legacy=False):
+    fault, load = env == "core-fault", env == "core-load"
     previous = {"reads": 0, "steps": 0, "peak_us": 0}
     for index, line in enumerate(lines, 1):
-        row = parse(line)
+        row = parse(line, legacy)
         tick = index * 500
         silent = fault and tick == 1500
         retry = fault and tick == 2500
         cut = int(fault and tick >= 2500)
         resumed = int(fault and tick >= 3000)
-        expected = dict(test=int(fault), tick=tick, phase=0 if retry else 6,
+        expected = dict(test=int(fault) + 2 * load, tick=tick, phase=0 if retry else 6,
                         gate=3 if retry else 2 if silent else 1, valid=int(not (silent or retry)),
                         config=1 + resumed, expired=int(fault and tick >= 1500),
                         seeds=1 + int(fault and tick >= 2000) + resumed,
                         faults=cut, last=256 * cut, rejected=0, skip=0, over=0, drops=0)
+        if not legacy:
+            expected.update(checks=tick, merge=0, budget=0, defer=2 * (index - 1) if load else 0)
+            if not 0 < row["load"] < 1000:
+                raise ValueError(f"tick {tick}: invalid foreground load")
+            for key, limit in zip(("health", "poll", "filter", "snap", "tx"),
+                                  (60, 600, 100, 200, 120)):
+                minimum = 0 if index == 1 and key in ("snap", "tx") else 1
+                if not max(minimum, previous.get(key, 0)) <= row[key] <= limit:
+                    raise ValueError(f"tick {tick}: invalid {key} peak")
         for key, value in expected.items():
             if row[key] != value:
                 raise ValueError(f"tick {tick}: {key}={row[key]}, expected {value}")
@@ -62,12 +74,14 @@ def check(lines, fault):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("env", choices=("core", "core-fault"))
+    parser.add_argument("env", choices=("core", "core-fault", "core-load"))
     parser.add_argument("log", type=Path)
     parser.add_argument("--capture", metavar="PORT")
+    parser.add_argument("--legacy", action="store_true", help="replay pre-scheduler records")
     args = parser.parse_args()
-    fault = args.env == "core-fault"
-    count = 20 if fault else 120
+    if args.legacy and (args.capture or args.env == "core-load"):
+        parser.error("--legacy is for offline core and core-fault records only")
+    count = 120 if args.env == "core" else 20
     if args.capture:
         import serial
         with args.log.open("xb") as log, serial.Serial(
@@ -80,4 +94,4 @@ if __name__ == "__main__":
     lines = args.log.read_bytes().splitlines(keepends=True)
     if len(lines) != count:
         raise ValueError(f"expected {count} records, got {len(lines)}")
-    check(lines, fault)
+    check(lines, args.env, args.legacy)

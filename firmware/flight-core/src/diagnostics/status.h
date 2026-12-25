@@ -1,36 +1,35 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #pragma once
-#include "imu.h"
-
-typedef struct
-{
-    uint32_t skipped, overruns, peak_us, drops;
-} Timing;
+#include "app.h"
+#include "sensors/imu.h"
 
 /* Snapshot once, then emit at most one byte per release. A stalled TX port
  * can lose reports but cannot delay acquisition or tear a snapshot. */
 typedef struct
 {
     const char *cursor;
-    uint32_t values[27];
+    uint32_t values[37], drops;
     unsigned field, remaining;
     char digits[11];
 } Report;
 
-static inline void snapshot(Report *r, const Imu *imu, Timing *timing, uint32_t tick, bool test)
+static inline void snapshot(Report *r, const Imu *imu, const Runtime *app, uint32_t test)
 {
+    const Scheduler *s = &app->schedule;
     if (r->cursor)
     {
-        ++timing->drops;
+        ++r->drops;
         return;
     }
     /* # is unsigned decimal, % is signed decimal. */
     *r = (Report){.cursor =
                       "CORE test=# tick=# phase=# gate=# valid=# config=# reads=# seeds=# steps=# "
                       "expired=# faults=# last=# rejected=# skip=# over=# peak_us=# drops=# dt=# "
-                      "ax=% ay=% az=% gx=% gy=% gz=% fx=% fy=% fz=%\r\n",
+                      "load=# checks=# health=# poll=# filter=# snap=# tx=# defer=# merge=# "
+                      "budget=# ax=% ay=% az=% gx=% gy=% gz=% fx=% fy=% fz=%\r\n",
+                  .drops = r->drops,
                   .values = {test,
-                             tick,
+                             s->tick,
                              imu->phase,
                              imu->gate.state,
                              imu_valid(imu),
@@ -42,11 +41,21 @@ static inline void snapshot(Report *r, const Imu *imu, Timing *timing, uint32_t 
                              imu->faults,
                              imu->last_error,
                              imu->rejected,
-                             timing->skipped,
-                             timing->overruns,
-                             timing->peak_us,
-                             timing->drops,
+                             s->skipped,
+                             s->overruns,
+                             s->peak_us,
+                             r->drops,
                              imu->dt,
+                             s->load,
+                             app->health.stats.runs,
+                             app->health.stats.peak_us,
+                             app->poll.stats.peak_us,
+                             app->filter.stats.peak_us,
+                             app->background[SNAPSHOT].task.stats.peak_us,
+                             app->background[TRANSMIT].task.stats.peak_us,
+                             s->deferred,
+                             s->merged,
+                             s->violations,
                              imu->sample.accel[0],
                              imu->sample.accel[1],
                              imu->sample.accel[2],
