@@ -14,7 +14,7 @@ UAV firmware for the **Elbear ACE UNO v1.1.0 (8 MB)** development board, powered
 
 ## Explore the project
 
-**Interrupt-driven development:** follow the [new superloop roadmap](docs/development/irq-roadmap.md) and [MIK32 design study](docs/development/irq-study.md). This branch starts with isolated timing experiments. No flight release has been made from this work.
+**Interrupt-driven development:** [Flight Core](firmware/flight-core/) runs continuous IMU acquisition, gyro filtering, recovery and USB status on the Elbear bench. Receiver and actuator outputs remain disabled. See the [superloop roadmap](docs/development/irq-roadmap.md) and [MIK32 design study](docs/development/irq-study.md).
 
 **Firmware development:** see the [architecture roadmap](docs/development/architecture.md) and [receiver-free bench results](firmware/main/README.md#timing-profile). The refactored application has passed initial disarmed checks on the board. Flight validation is pending.
 
@@ -26,7 +26,8 @@ Follow the [environment setup guide](docs/development/environment.md) to build [
 
 | Section | Contents |
 | --- | --- |
-| [Main firmware](firmware/main/) | Main application source and its guide |
+| [Flight Core](firmware/flight-core/) | Continuous interrupt-driven firmware under development, USB bench only |
+| [Main firmware](firmware/main/) | Earlier application source and its guide |
 | [Component tests](firmware/component-tests/) | Standalone test projects, each with its own guide |
 | [Elbear ACE UNO BSP](libraries/elbear-ace-uno-bsp/) | PlatformIO board profile and GPIO aliases for the official MIK32 SDK |
 | [Tools](tools/) | Companion utilities and usage notes |
