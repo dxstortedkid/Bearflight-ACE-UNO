@@ -20,6 +20,7 @@ static Imu imu;
 static Report report;
 static Runtime app;
 static bool sample_ready;
+static uint32_t previous_expired, previous_rejected, previous_violations;
 
 #if CORE_FAULT_TEST
 static uint32_t test_exchange(uint8_t *bytes, unsigned count)
@@ -50,6 +51,39 @@ static void poll(void)
 static void filter(void)
 {
     imu_filter(&imu);
+    sample_ready = false;
+}
+
+static void supervise(void)
+{
+    const Scheduler *s = &app.schedule;
+    uint32_t faults = 0;
+    if (imu.gate.state == OBS_EXPIRED || imu.expired != previous_expired)
+        faults |= FAULT_STALE;
+    if (imu.gate.state == OBS_FAULT)
+        faults |= FAULT_BUS;
+    if (imu.rejected != previous_rejected)
+        faults |= FAULT_SAMPLE;
+    if (s->violations != previous_violations)
+        faults |= FAULT_BUDGET;
+    uint32_t dispatches = s->tick - s->skipped;
+    if (app.health.stats.runs != dispatches || app.poll.stats.runs != dispatches || sample_ready ||
+        app.filter.stats.runs != imu.seeds + imu.steps)
+        faults |= FAULT_PROGRESS;
+    previous_expired = imu.expired;
+    previous_rejected = imu.rejected;
+
+    /* No receiver, calibration or output authority is installed on the bench. */
+    SafetyInput in = {.tick = s->tick,
+                      .target = s->target,
+                      .now = timer_now(),
+                      .sample_time = imu.gate.last,
+                      .imu_valid = imu_valid(&imu),
+                      .faults = faults};
+    safety_update(&app.safety, &in);
+    in.now = timer_now();
+    if (safety_permit(&app.safety, &in, app.safety.generation))
+        ++app.safety.grants;
 }
 
 static void capture(void)
@@ -68,6 +102,7 @@ static Runtime app = {
     .health = {.run = health, .budget_us = 60},
     .poll = {.run = poll, .budget_us = 600},
     .filter = {.run = filter, .budget_us = 100},
+    .supervise = {.run = supervise, .budget_us = 140},
     .background = {
         [SNAPSHOT] = {.task = {.run = capture, .budget_us = 200}, .period = 500, .due = 500},
         [TRANSMIT] = {.task = {.run = transmit, .budget_us = 120}},
@@ -79,6 +114,7 @@ static void dispatch(Scheduler *s)
     task_run(s, &app.poll, timer_now);
     if (sample_ready)
         task_run(s, &app.filter, timer_now);
+    task_run(s, &app.supervise, timer_now);
 
     if (report.cursor)
         task_request(&app.background[TRANSMIT], s->tick);
@@ -100,7 +136,17 @@ static void dispatch(Scheduler *s)
             limit = expiry;
     }
     schedule_background(s, app.background, BACKGROUND_COUNT, limit, timer_now);
-    schedule_end(s, timer_now());
+    uint32_t faults = 0;
+    if (s->violations != previous_violations)
+        faults |= FAULT_BUDGET;
+    previous_violations = s->violations;
+    if (app.supervise.stats.runs != s->tick - s->skipped)
+        faults |= FAULT_PROGRESS;
+    uint32_t finish = timer_now();
+    if (finish - s->target >= TICK_US)
+        faults |= FAULT_DEADLINE;
+    schedule_end(s, finish);
+    safety_finish(&app.safety, s->tick, faults);
 }
 
 int main(void)

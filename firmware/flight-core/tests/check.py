@@ -8,10 +8,12 @@ import re
 FIELDS = ("test tick phase gate valid config reads seeds steps expired faults last rejected "
           "skip over peak_us drops dt ax ay az gx gy gz fx fy fz").split()
 RUNTIME = "load checks health poll filter snap tx defer merge budget".split()
+SAFETY = "safe state block active latch hist grants done".split()
 
 
-def parse(line, legacy=False):
-    fields = FIELDS if legacy else FIELDS[:-9] + RUNTIME + FIELDS[-9:]
+def parse(line, legacy=False, runtime=False):
+    extra = [] if legacy else RUNTIME if runtime else RUNTIME + SAFETY
+    fields = FIELDS[:-9] + extra + FIELDS[-9:]
     parts = line.removesuffix(b"\r\n").split(b" ")
     if not line.endswith(b"\r\n") or parts[0] != b"CORE" or len(parts) != len(fields) + 1:
         raise ValueError(f"incomplete record: {line!r}")
@@ -27,11 +29,11 @@ def parse(line, legacy=False):
     return row
 
 
-def check(lines, env, legacy=False):
+def check(lines, env, legacy=False, runtime=False):
     fault, load = env == "core-fault", env == "core-load"
     previous = {"reads": 0, "steps": 0, "peak_us": 0}
     for index, line in enumerate(lines, 1):
-        row = parse(line, legacy)
+        row = parse(line, legacy, runtime)
         tick = index * 500
         silent = fault and tick == 1500
         retry = fault and tick == 2500
@@ -51,6 +53,13 @@ def check(lines, env, legacy=False):
                 minimum = 0 if index == 1 and key in ("snap", "tx") else 1
                 if not max(minimum, previous.get(key, 0)) <= row[key] <= limit:
                     raise ValueError(f"tick {tick}: invalid {key} peak")
+        if not (legacy or runtime):
+            history = int(fault and tick >= 1500) | (cut << 1)
+            expected.update(state=5 if history else 2, block=14 + int(silent or retry),
+                            active=int(silent) | (int(retry) << 1), latch=history,
+                            hist=history, grants=0, done=tick - 1)
+            if not max(1, previous.get("safe", 0)) <= row["safe"] <= 140:
+                raise ValueError(f"tick {tick}: invalid supervisor peak")
         for key, value in expected.items():
             if row[key] != value:
                 raise ValueError(f"tick {tick}: {key}={row[key]}, expected {value}")
@@ -77,10 +86,14 @@ if __name__ == "__main__":
     parser.add_argument("env", choices=("core", "core-fault", "core-load"))
     parser.add_argument("log", type=Path)
     parser.add_argument("--capture", metavar="PORT")
-    parser.add_argument("--legacy", action="store_true", help="replay pre-scheduler records")
+    archive = parser.add_mutually_exclusive_group()
+    archive.add_argument("--legacy", action="store_true", help="replay pre-scheduler records")
+    archive.add_argument("--runtime", action="store_true", help="replay 17f3334 runtime records")
     args = parser.parse_args()
-    if args.legacy and (args.capture or args.env == "core-load"):
-        parser.error("--legacy is for offline core and core-fault records only")
+    if args.capture and (args.legacy or args.runtime):
+        parser.error("archived formats are for offline replay only")
+    if args.legacy and args.env == "core-load":
+        parser.error("no pre-scheduler load fixture exists")
     count = 120 if args.env == "core" else 20
     if args.capture:
         import serial
@@ -94,4 +107,4 @@ if __name__ == "__main__":
     lines = args.log.read_bytes().splitlines(keepends=True)
     if len(lines) != count:
         raise ValueError(f"expected {count} records, got {len(lines)}")
-    check(lines, args.env, args.legacy)
+    check(lines, args.env, args.legacy, args.runtime)

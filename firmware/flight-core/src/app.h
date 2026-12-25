@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #pragma once
 #include "runtime/scheduler.h"
+#include "safety/supervisor.h"
 
 enum
 {
@@ -12,6 +13,7 @@ enum
 typedef struct
 {
     Scheduler schedule;
-    Task health, poll, filter;
+    Task health, poll, filter, supervise;
+    Safety safety;
     Background background[BACKGROUND_COUNT];
 } Runtime;
