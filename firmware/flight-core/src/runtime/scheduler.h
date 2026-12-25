@@ -8,7 +8,7 @@ enum
 {
     TICK_US = 1000,
     RESERVE_US = 120,
-    LOAD_TICKS = 250
+    LOAD_TICKS = 500
 };
 
 typedef struct

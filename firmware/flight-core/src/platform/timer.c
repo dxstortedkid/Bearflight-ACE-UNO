@@ -21,12 +21,12 @@ __attribute__((interrupt("machine"), section(".trap_text"), used)) void raw_trap
         published = schedule.elapsed;
 }
 
-uint32_t timer_now(void)
+__attribute__((section(".ram_text"))) uint32_t timer_now(void)
 {
     return SCR1_TIMER->MTIME;
 }
 
-uint32_t timer_tick(void)
+__attribute__((section(".ram_text"))) uint32_t timer_tick(void)
 {
     return published;
 }

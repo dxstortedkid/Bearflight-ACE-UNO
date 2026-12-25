@@ -87,6 +87,18 @@ static void test_status(void)
     assert(strstr(line, "gx=-32768 gy=32767 gz=-1 fx=-32768 fy=32767 fz=-1\r\n"));
 }
 
+static void test_health_only(void)
+{
+    Imu idle = imu;
+    idle.gate.last = UINT32_MAX - 900;
+    imu_supervise(&idle, idle.gate.last + STALE_US - 1);
+    assert(imu_valid(&idle));
+    imu_supervise(&idle, idle.gate.last + STALE_US);
+    imu_supervise(&idle, idle.gate.last + STALE_US + TICK_US);
+    assert(!imu_valid(&idle) && idle.expired == 1 && !idle.sample.status);
+    assert(idle.reads == imu.reads && idle.steps == imu.steps);
+}
+
 int main(void)
 {
     target = UINT32_MAX - 100000;
@@ -115,6 +127,7 @@ int main(void)
     step(0);
     assert(imu_valid(&imu) && imu.steps == 1 && imu.dt == 1000);
     test_status();
+    test_health_only();
     regs[0x43] = 0x7f;
     regs[0x44] = 0xff;
     step(800);

@@ -2,7 +2,13 @@
 /** @author dxstortedkid */
 #include "scheduler.h"
 
-bool schedule_begin(Scheduler *s, uint32_t tick, uint32_t target, uint32_t now)
+#if defined(__riscv)
+#define DISPATCH __attribute__((section(".ram_text")))
+#else
+#define DISPATCH
+#endif
+
+DISPATCH bool schedule_begin(Scheduler *s, uint32_t tick, uint32_t target, uint32_t now)
 {
     uint32_t advance = tick - s->tick;
     if (!advance || advance > INT32_MAX)
@@ -14,7 +20,7 @@ bool schedule_begin(Scheduler *s, uint32_t tick, uint32_t target, uint32_t now)
     return true;
 }
 
-void schedule_end(Scheduler *s, uint32_t now)
+DISPATCH void schedule_end(Scheduler *s, uint32_t now)
 {
     uint32_t elapsed = now - s->target;
     if (elapsed > s->peak_us)
@@ -32,7 +38,7 @@ void schedule_end(Scheduler *s, uint32_t now)
     }
 }
 
-void task_run(Scheduler *s, Task *task, uint32_t (*now)(void))
+DISPATCH void task_run(Scheduler *s, Task *task, uint32_t (*now)(void))
 {
     uint32_t start = now();
     task->run();
@@ -47,7 +53,7 @@ void task_run(Scheduler *s, Task *task, uint32_t (*now)(void))
     }
 }
 
-void task_request(Background *job, uint32_t tick)
+DISPATCH void task_request(Background *job, uint32_t tick)
 {
     if (!job->period && !job->pending)
     {
@@ -64,8 +70,8 @@ static bool fits(const Background *job, uint32_t elapsed, uint32_t limit)
 
 /* Oldest fitting step first, ties in table order. Only execution consumes a
  * release. Check time again after selection before committing any changes. */
-void schedule_background(Scheduler *s, Background *jobs, size_t count, uint32_t limit_us,
-                         uint32_t (*now)(void))
+DISPATCH void schedule_background(Scheduler *s, Background *jobs, size_t count, uint32_t limit_us,
+                                  uint32_t (*now)(void))
 {
     if (limit_us > TICK_US)
         limit_us = TICK_US;

@@ -31,6 +31,11 @@ def check(elf):
     assert base == 0x02000000 and entry % 64 == 0
     assert base <= entry < handler < end <= symbols["_end"] <= symbols["_heap_end"]
     assert symbols["published"] % 4 == 0
+    if elf.parent.name in ("core", "core-fault", "core-load"):
+        for name in ("schedule_begin", "schedule_end", "task_run", "task_request",
+                     "schedule_background", "timer_now", "timer_tick"):
+            assert base <= symbols[name] < end, name
+        assert ("test_exchange" in symbols) == (elf.parent.name == "core-fault")
     if elf.parent.name.startswith("budget-"):
         assert "math_run" not in symbols
         for name in ("normalize", "math_filter", "math_vector", "math_quat", "math_pid", "math_pipeline"):

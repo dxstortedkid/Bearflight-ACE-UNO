@@ -44,7 +44,7 @@ def check(lines, env, legacy=False):
                         faults=cut, last=256 * cut, rejected=0, skip=0, over=0, drops=0)
         if not legacy:
             expected.update(checks=tick, merge=0, budget=0, defer=2 * (index - 1) if load else 0)
-            if not 0 < row["load"] < 1000:
+            if not (row["load"] == 0 if index == 1 else 0 < row["load"] < 1000):
                 raise ValueError(f"tick {tick}: invalid foreground load")
             for key, limit in zip(("health", "poll", "filter", "snap", "tx"),
                                   (60, 600, 100, 200, 120)):
