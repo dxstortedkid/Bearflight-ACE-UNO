@@ -131,7 +131,9 @@ on the pin. A future pulse test could use `RAW_RDY_EN=1` and active-high
 p. 2 give D2/P0.10, GPIO IRQ line 2 with MUX=1. See the [EPIC
 experiment](epic.md) for the mux shadow and interrupt handling.
 
-The chip pinout cannot establish whether this GY-91 exposes INT. Inspect
+The chip pinout cannot establish whether this GY-91 exposes INT. The
+[current virtual update path](freshness.md) requires only SPI. For an
+optional external reference, inspect
 the module and verify continuity with power removed. Establish the I/O
 voltage and ownership of D2 before connecting. First count known external
 pulses independently of the GPIO latch. Then compare DRDY edges, SPI

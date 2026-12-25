@@ -21,6 +21,8 @@ Optional experiments:
   Start with `mpu-probe`. The acquisition and DMA profiles configure the sensor.
 - [Paired SPI DMA](dma.md) compares polling, immediate waiting and overlapping
   independent work. It also tests timed abort and optional SRAM traffic.
+- [Observation-driven virtual updates](freshness.md) use the SPI-only GY-91
+  harness. No INT lead is required. Both images inject short read timeouts.
 
 ## Reproduction
 
