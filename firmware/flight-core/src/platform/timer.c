@@ -3,6 +3,7 @@
 #include "deadline.h"
 #include "elbear.h"
 #include "mik32_hal_scr1_timer.h"
+#include "placement.h"
 #include "runtime/scheduler.h"
 
 static LabDeadline schedule;
@@ -21,12 +22,12 @@ __attribute__((interrupt("machine"), section(".trap_text"), used)) void raw_trap
         published = schedule.elapsed;
 }
 
-__attribute__((section(".ram_text"))) uint32_t timer_now(void)
+RAM_CODE uint32_t timer_now(void)
 {
     return SCR1_TIMER->MTIME;
 }
 
-__attribute__((section(".ram_text"))) uint32_t timer_tick(void)
+RAM_CODE uint32_t timer_tick(void)
 {
     return published;
 }

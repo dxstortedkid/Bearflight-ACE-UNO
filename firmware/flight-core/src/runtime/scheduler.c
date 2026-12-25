@@ -2,13 +2,9 @@
 /** @author dxstortedkid */
 #include "scheduler.h"
 
-#if defined(__riscv)
-#define DISPATCH __attribute__((section(".ram_text")))
-#else
-#define DISPATCH
-#endif
+#include "platform/placement.h"
 
-DISPATCH bool schedule_begin(Scheduler *s, uint32_t tick, uint32_t target, uint32_t now)
+RAM_CODE bool schedule_begin(Scheduler *s, uint32_t tick, uint32_t target, uint32_t now)
 {
     uint32_t advance = tick - s->tick;
     if (!advance || advance > INT32_MAX)
@@ -20,7 +16,7 @@ DISPATCH bool schedule_begin(Scheduler *s, uint32_t tick, uint32_t target, uint3
     return true;
 }
 
-DISPATCH void schedule_end(Scheduler *s, uint32_t now)
+RAM_CODE void schedule_end(Scheduler *s, uint32_t now)
 {
     uint32_t elapsed = now - s->target;
     if (elapsed > s->peak_us)
@@ -38,7 +34,7 @@ DISPATCH void schedule_end(Scheduler *s, uint32_t now)
     }
 }
 
-DISPATCH void task_run(Scheduler *s, Task *task, uint32_t (*now)(void))
+RAM_CODE void task_run(Scheduler *s, Task *task, uint32_t (*now)(void))
 {
     uint32_t start = now();
     task->run();
@@ -53,7 +49,7 @@ DISPATCH void task_run(Scheduler *s, Task *task, uint32_t (*now)(void))
     }
 }
 
-DISPATCH void task_request(Background *job, uint32_t tick)
+RAM_CODE void task_request(Background *job, uint32_t tick)
 {
     if (!job->period && !job->pending)
     {
@@ -70,7 +66,7 @@ static bool fits(const Background *job, uint32_t elapsed, uint32_t limit)
 
 /* Oldest fitting step first, ties in table order. Only execution consumes a
  * release. Check time again after selection before committing any changes. */
-DISPATCH void schedule_background(Scheduler *s, Background *jobs, size_t count, uint32_t limit_us,
+RAM_CODE void schedule_background(Scheduler *s, Background *jobs, size_t count, uint32_t limit_us,
                                   uint32_t (*now)(void))
 {
     if (limit_us > TICK_US)

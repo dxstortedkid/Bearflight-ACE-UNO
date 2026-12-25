@@ -120,10 +120,32 @@ static void permission(void)
     assert(!safety_finish(&s, s.tick, 0) && (s.latched & FAULT_PROGRESS));
 }
 
+static void bench_lockout(void)
+{
+    Safety s = {0};
+    SafetyInput in = {.target = UINT32_MAX - 100000};
+    for (unsigned tick = 1; tick <= 100000; ++tick)
+    {
+        /* Missing flight prerequisites must dominate any request pattern. */
+        in.arm = tick & 1;
+        in.acknowledge = tick & 2;
+        in.imu_valid = tick > 244 && tick != 1500 && tick != 2500;
+        in.faults = tick == 1500 ? FAULT_STALE : (tick == 2500 ? FAULT_BUS : 0);
+        advance(&s, &in);
+        uint32_t history = (tick >= 1500 ? FAULT_STALE : 0) | (tick >= 2500 ? FAULT_BUS : 0);
+        assert(s.blocks == (in.imu_valid ? 14U : 15U));
+        assert(s.active == in.faults && s.latched == history && s.history == history);
+        assert(s.state == (history ? SAFE_FAULT : (in.imu_valid ? SAFE_INHIBITED : SAFE_CHECK)));
+        assert(!safety_permit(&s, &in, s.generation));
+        assert(safety_finish(&s, tick, 0) && s.progress == tick);
+    }
+}
+
 int main(void)
 {
     recovery();
     permission();
+    bench_lockout();
     for (unsigned bits = 0; bits < 32; ++bits)
     {
         Safety s = {0};

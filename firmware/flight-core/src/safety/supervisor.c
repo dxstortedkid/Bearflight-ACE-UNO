@@ -1,10 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /** @author dxstortedkid */
 #include "supervisor.h"
+#include "platform/placement.h"
 #include "runtime/scheduler.h"
 #include "sensors/imu.h"
 
-static uint32_t blocks(const SafetyInput *in)
+RAM_CODE static uint32_t blocks(const SafetyInput *in)
 {
     uint32_t mask = 0;
     if (!in->imu_valid || in->now - in->sample_time >= STALE_US)
@@ -20,14 +21,14 @@ static uint32_t blocks(const SafetyInput *in)
     return mask;
 }
 
-static void transition(Safety *s, SafetyState next)
+RAM_CODE static void transition(Safety *s, SafetyState next)
 {
     if ((s->state == SAFE_ARMED) != (next == SAFE_ARMED))
         ++s->generation;
     s->state = next;
 }
 
-static void latch(Safety *s, uint32_t faults)
+RAM_CODE static void latch(Safety *s, uint32_t faults)
 {
     s->active |= faults;
     s->latched |= faults;
@@ -36,7 +37,7 @@ static void latch(Safety *s, uint32_t faults)
     transition(s, running ? SAFE_FAILSAFE : SAFE_FAULT);
 }
 
-void safety_update(Safety *s, const SafetyInput *in)
+RAM_CODE void safety_update(Safety *s, const SafetyInput *in)
 {
     uint32_t faults = in->faults;
     if (in->tick - s->tick != 1)
@@ -83,7 +84,7 @@ void safety_update(Safety *s, const SafetyInput *in)
         transition(s, SAFE_INHIBITED);
 }
 
-bool safety_permit(const Safety *s, const SafetyInput *in, uint32_t generation)
+RAM_CODE bool safety_permit(const Safety *s, const SafetyInput *in, uint32_t generation)
 {
     /* A state value alone cannot authorize a command. Recheck age, current
      * request, dispatch ownership and the generation carried by the producer. */
@@ -92,7 +93,7 @@ bool safety_permit(const Safety *s, const SafetyInput *in, uint32_t generation)
            in->now - in->target < TICK_US && !(blocks(in) & ~BLOCK_THROTTLE);
 }
 
-bool safety_finish(Safety *s, uint32_t tick, uint32_t faults)
+RAM_CODE bool safety_finish(Safety *s, uint32_t tick, uint32_t faults)
 {
     if (!s->evaluated || tick != s->tick)
         faults |= FAULT_PROGRESS;

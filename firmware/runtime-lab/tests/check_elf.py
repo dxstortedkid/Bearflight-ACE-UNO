@@ -33,7 +33,8 @@ def check(elf):
     assert symbols["published"] % 4 == 0
     if elf.parent.name in ("core", "core-fault", "core-load"):
         for name in ("schedule_begin", "schedule_end", "task_run", "task_request",
-                     "schedule_background", "timer_now", "timer_tick"):
+                     "schedule_background", "timer_now", "timer_tick", "supervise",
+                     "safety_update", "safety_permit", "safety_finish"):
             assert base <= symbols[name] < end, name
         assert ("test_exchange" in symbols) == (elf.parent.name == "core-fault")
     if elf.parent.name.startswith("budget-"):

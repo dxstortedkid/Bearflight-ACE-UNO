@@ -6,6 +6,7 @@
 #include "app.h"
 #include "board/elbear_core.h"
 #include "diagnostics/status.h"
+#include "platform/placement.h"
 #include "platform/timer.h"
 
 #ifndef CORE_FAULT_TEST
@@ -54,7 +55,7 @@ static void filter(void)
     sample_ready = false;
 }
 
-static void supervise(void)
+RAM_CODE static void supervise(void)
 {
     const Scheduler *s = &app.schedule;
     uint32_t faults = 0;
