@@ -11,6 +11,10 @@ For interactive USB diagnostics select [`core-cli`](console.md). It
 accepts eight read-only queries. The default profile and its fixtures
 continue to stream records without a command parser.
 
+For staged settings and persistence use the separate
+[`core-config` maintenance image](configuration.md). Check the EEPROM
+allocation first. Only this image loads or saves Flight Core settings.
+
 ## Modules and build variants
 
 | Responsibility | Change here | Current boundary |
@@ -21,6 +25,8 @@ continue to stream records without a command parser.
 | Sensor input | [IMU service](src/sensors/imu.c), [MPU protocol](../shared/mpu6500.h) | `ImuPort` injects bus and time operations; setup and samples target MPU6500 |
 | Supervision | [Safety](src/safety/supervisor.c) | Explicit inputs, state transitions and separate permission check |
 | Diagnostics | [Periodic report](src/diagnostics/status.h), [console](src/diagnostics/cli.c) | Both reuse the same incremental transmitter |
+| Target and settings | [Elbear](src/targets/elbear.h), [settings](src/config/settings.h), [maintenance session](src/config/session.c) | Compiled wiring and capabilities, validated gyro smoothing and XY rotation |
+| Storage | [Record selection](src/storage/store.c), [MIK32 EEPROM](src/storage/eeprom.c) | Two rows with target and version checks, offline commit |
 | Composition | [Application](src/main.c), [build profiles](platformio.ini) | Statically selected services, mandatory order and fixtures |
 
 | USB mode | Normal | IMU fault injection | Background contention |
@@ -28,7 +34,8 @@ continue to stream records without a command parser.
 | Periodic TX | `core` | `core-fault` | `core-load` |
 | Interactive RX/TX | `core-cli` | `core-cli-fault` | `core-cli-load` |
 
-These are six builds for one hardware configuration. A new background
+The six profiles above and `core-config` share one hardware configuration.
+A new background
 service needs a slot in [Runtime](src/app.h), a bounded callback and a
 period or event request in the application. Mandatory work also requires
 an explicit position and review of the progress checks. Remeasure timing
@@ -63,6 +70,8 @@ protocol and service changes. No runtime hardware selection is provided.
   microseconds between read completions. State has six fractional bits
   in gyro counts. The weight has eight fractional bits. The 2 ms constant
   exercises the live path; filter tuning and flight validation remain open.
+  The maintenance profile can override the time constant and rotate both
+  sensor vectors before filtering.
 
 The [hardware sources](../../docs/development/irq-study.md#hardware-evidence),
 [SPI wiring](../runtime-lab/acquisition.md) and [timing evidence](../runtime-lab/arithmetic.md)

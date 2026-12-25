@@ -2,6 +2,10 @@
 
 dxstortedkid · GPL-3.0-only · 2026-12-26 · [Flight Core](README.md)
 
+This page covers `core-cli` and its fixtures. The separate
+[maintenance profile](configuration.md) extends the same parser with
+settings commands. Its EEPROM access requires a verified board layout.
+
 ## Operation
 
 Build `core-cli` and follow the [USB upload procedure](../../libraries/elbear-ace-uno-bsp/examples/blink/#upload-over-usb)

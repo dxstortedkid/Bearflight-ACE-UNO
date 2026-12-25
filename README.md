@@ -18,6 +18,8 @@ UAV firmware for the **Elbear ACE UNO v1.1.0 (8 MB)** development board, powered
 
 Choose [periodic or interactive diagnostics](firmware/flight-core/README.md#modules-and-build-variants) at build time. The [USB console](firmware/flight-core/console.md) exposes timing, IMU, fault and resource queries in `core-cli`.
 
+The opt-in [`core-config` profile](firmware/flight-core/configuration.md) stages IMU mounting rotation and gyro smoothing settings and verifies confirmed EEPROM saves. Check the Elbear memory allocation before use.
+
 **Firmware development:** see the [architecture roadmap](docs/development/architecture.md) and [receiver-free bench results](firmware/main/README.md#timing-profile). The refactored application has passed initial disarmed checks on the board. Flight validation is pending.
 
 **Research:** [Experimental studies and numerical verification](docs/research.md) covers component tests, inertial calibration, sensor fusion, pressure drift, filtering and the rate controller.
