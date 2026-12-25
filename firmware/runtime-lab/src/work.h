@@ -66,6 +66,9 @@ static void work_step(uint32_t target)
         imu.error = mpu_sample(gy91_exchange, &imu.sample);
 #endif
         uint32_t end = cycles();
+#if LAB_CONTEND
+        bench.sample_sum += end - start;
+#endif
         if (end - start > imu.peak_cycles)
             imu.peak_cycles = end - start;
         if (!imu.error)
@@ -90,6 +93,9 @@ static void work_step(uint32_t target)
 #endif
     uint32_t elapsed = cycles() - start;
     uint32_t finish = SCR1_TIMER->MTIME - target;
+#if LAB_CONTEND
+    bench.work_sum += elapsed;
+#endif
     if (elapsed > work.peak_cycles)
         work.peak_cycles = elapsed;
     if (finish > work.max_finish_us)

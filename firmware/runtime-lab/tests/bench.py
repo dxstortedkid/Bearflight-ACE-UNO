@@ -56,6 +56,8 @@ def records(path, env, groups):
     if env in ("dma-1000", "contend-1000"):
         prefix = "DMA"
         keys.update(LOAD.split() + IMU.split() + DMA.split())
+        if env == "contend-1000":
+            keys.update(("concurrent", "sample_sum", "work_sum"))
     hz = int(env.split("-")[1])
     lines = path.read_bytes().split(b"\r\n")
     count = (2 if jitter else 3) * groups
@@ -113,7 +115,19 @@ def report(env, rows, intervals):
                                 error=0, transfers=n)
                 if "abort" in row:
                     iterations = 256
-                    expected.update(id=112, active=1, copies=n if env == "contend-1000" else 0)
+                    copies = n if env == "contend-1000" and (i // 3) % 2 else 0
+                    expected.update(id=112, active=1, copies=copies)
+                    if "concurrent" in row:
+                        if row["concurrent"] > (copies if trial else 0):
+                            failed.append(f"window {i + 1} invalid overlap count")
+                        if trial and copies and not row["concurrent"]:
+                            failed.append(f"window {i + 1} no concurrent RX and copy observed")
+                        for k in ("sample", "work"):
+                            peak = row[k + "_cycles"]
+                            if not 0 < peak <= row[k + "_sum"] <= peak * n:
+                                failed.append(f"window {i + 1} inconsistent {k} timing")
+                        if row["work_sum"] < row["sample_sum"]:
+                            failed.append(f"window {i + 1} sample sum exceeds work sum")
                     if not row["abort"] or row["busy"] > n:
                         failed.append(f"window {i + 1} invalid DMA diagnostics")
                     if trial == 0:
@@ -137,12 +151,19 @@ def report(env, rows, intervals):
             if row[k] != v:
                 failed.append(f"window {i + 1} {k}={row[k]} expected {v}")
     print(f"{env}: {len(rows)} windows; min/median/p99/max across windows")
-    stride = 1 if intervals else 3
-    for trial in range(stride):
-        subset = rows[trial::stride]
-        print(f"trial={trial}")
+    stride = 1 if intervals else (6 if env == "contend-1000" else 3)
+    for offset in range(min(stride, len(rows))):
+        subset = rows[offset::stride]
+        print(f"trial={offset % 3}" + (f" copy={offset // 3}" if stride == 6 else ""))
         for field in subset[0]:
             distribution(field, (r[field] for r in subset))
+        if stride == 6:
+            total = sum(r["transfers"] for r in subset)
+            if total:
+                print(f"  total_ready={sum(r['ready'] for r in subset)}")
+                for k in ("sample", "work"):
+                    cycles = sum(r[k + "_sum"] for r in subset)
+                    print(f"  mean_{k}_us={cycles / (32 * total):.2f}")
     if failed:
         raise SystemExit("\n".join(failed))
     if intervals:

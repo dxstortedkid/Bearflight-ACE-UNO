@@ -35,6 +35,9 @@ def check(elf):
         buffers = {"dma_rx": 16, "dma_tx": 16}
         if elf.parent.name == "contend-1000":
             buffers.update(copy_src=512, copy_dst=512)
+        sizes = {name: int(size, 16) for size, name in re.findall(
+            r"^[0-9a-f]+ ([0-9a-f]+) [bB] (\w+)$", run("nm", "-S"), re.M)}
+        assert all(sizes[k] == size for k, size in buffers.items())
         ranges = sorted((symbols[k], symbols[k] + size) for k, size in buffers.items())
         assert all(end <= lo < hi <= symbols["_end"] for lo, hi in ranges)
         assert all(a[1] <= b[0] for a, b in zip(ranges, ranges[1:]))

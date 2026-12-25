@@ -13,12 +13,16 @@ typedef struct
 {
     Trial mode;
     uint32_t setup, wait, busy, copies;
+#if LAB_CONTEND
+    uint32_t concurrent, sample_sum, work_sum;
+#endif
 } DmaBench;
 static DmaBench bench;
 static uint32_t abort_cycles, abort_busy, recovered_id;
 
 #if LAB_CONTEND
 static uint8_t copy_src[512], copy_dst[512];
+static bool copy_enabled;
 
 static uint32_t copy_start(void)
 {
@@ -65,6 +69,12 @@ static uint32_t dma_transfer(uint8_t *frame, unsigned count)
     dma_rx[1] = 0xff;
     uint32_t error = gy91_dma_start(dma_tx, dma_rx, count);
     uint32_t launch = cycles();
+#if LAB_CONTEND
+    /* A single READY snapshot distinguishes actual overlap from a copy
+     * that already finished while the processor programmed SPI DMA. */
+    if (!(DMA_CONFIG->CONFIG_STATUS & (DMA_STATUS_READY(0) | DMA_STATUS_READY(2))))
+        ++bench.concurrent;
+#endif
     if (!error && bench.mode == HEAVY)
         work.state = integer_step(work.state, DMA_PREFIX);
     uint32_t before = cycles();
@@ -115,6 +125,13 @@ static void dma_lab_prepare(Trial trial)
     }
     bench = (DmaBench){.mode = trial};
 #if LAB_CONTEND
+    /* Start with a control group. Alternate after each three-window group. */
+    static bool next_copy;
+    if (trial == BASELINE)
+    {
+        copy_enabled = next_copy;
+        next_copy = !next_copy;
+    }
     if (!imu.error)
         for (unsigned i = 0; i < sizeof copy_src; ++i)
         {
@@ -127,12 +144,13 @@ static void dma_lab_prepare(Trial trial)
 static uint32_t dma_lab_sample(void)
 {
 #if LAB_CONTEND
-    if (copy_start())
+    if (copy_enabled && copy_start())
         return COPY_ERROR;
 #endif
     uint32_t error = mpu_sample(bench.mode == BASELINE ? gy91_exchange : dma_transfer, &imu.sample);
 #if LAB_CONTEND
-    error |= copy_finish();
+    if (copy_enabled)
+        error |= copy_finish();
 #endif
     return error;
 }
@@ -140,7 +158,7 @@ static uint32_t dma_lab_sample(void)
 static void dma_lab_report(void)
 {
 #if LAB_CONTEND
-    if (!imu.error)
+    if (copy_enabled && !imu.error)
         for (unsigned i = 0; i < sizeof copy_dst; ++i)
             if (copy_dst[i] != copy_src[i])
                 imu.error = COPY_ERROR;
@@ -150,6 +168,11 @@ static void dma_lab_report(void)
     field(" wait=", bench.wait);
     field(" busy=", bench.busy);
     field(" copies=", bench.copies);
+#if LAB_CONTEND
+    field(" concurrent=", bench.concurrent);
+    field(" sample_sum=", bench.sample_sum);
+    field(" work_sum=", bench.work_sum);
+#endif
     field(" abort=", abort_cycles);
     field(" active=", abort_busy);
     field(" id=", recovered_id);
