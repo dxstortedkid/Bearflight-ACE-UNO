@@ -62,8 +62,19 @@ def host(kind, compiler):
                         "-fno-sanitize-recover=all", "-Isrc", f"-DLAB_MATH={profile}",
                         "tests/math_trace.c", "-lm", "-o", binary], check=True)
         run = subprocess.run([binary], check=True, capture_output=True)
-    if len(run.stdout) != COUNT * 48 or int(run.stderr) != SIGNATURES[kind]:
+    signature, stress = run.stderr.splitlines()
+    if len(run.stdout) != COUNT * 48 or int(signature) != SIGNATURES[kind]:
         raise ValueError("host trace or signature changed")
+    x, y, w, z = map(float, stress.split())
+    # Each normalized Euler step rotates by twice the arctangent of the half step.
+    half = 100000 * math.atan(0.001 / 512)
+    drift = angle((w, 0, 0, z), (math.cos(half), 0, 0, math.sin(half)))
+    length = math.hypot(x, y)
+    if not math.isfinite(length) or not math.isfinite(drift) or abs(math.hypot(w, z) - 1) > 0.001:
+        raise ValueError("invalid stress result")
+    if kind >= 3 and (drift > 0.1 or abs(length - 1) > 0.00001):
+        raise ValueError("high-precision regression")
+    print(f"  small_norm={length:.9g} drift_100s_deg={drift:.9g}")
     errors = [[] for _ in range(8)]
     scale = SCALES[kind]
     digest = 1
