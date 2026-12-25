@@ -213,6 +213,9 @@ static void run_window(Trial trial)
 #if LAB_WORK
     work_start(trial);
 #endif
+#if LAB_DMA
+    dma_lab_prepare(trial);
+#endif
     HAL_SCR1_Timer_Reset();
     __HAL_SCR1_TIMER_SET_DIVIDER(CYCLES_PER_US - 1U);
     __HAL_SCR1_TIMER_SET_TIME(START_US);
@@ -329,6 +332,9 @@ int main(void)
     gy91_wait_us(120000);
     uint8_t identity = 0;
     uint32_t fault = mpu_configure(gy91_exchange, gy91_wait_us, 1000U / LAB_ODR - 1U, &identity);
+#if LAB_DMA
+    __HAL_PCC_DMA_CLK_ENABLE();
+#endif
     while (fault)
     {
         field("FAULT id=", identity);

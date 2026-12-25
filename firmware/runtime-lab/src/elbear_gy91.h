@@ -41,14 +41,43 @@ static inline void gy91_wait_us(uint32_t us)
     }
 }
 
-static inline uint32_t gy91_exchange(uint8_t *bytes, unsigned count)
+static inline void gy91_select(void)
 {
     ELBEAR_D4_PORT->CLEAR = ELBEAR_D4_PIN;
     gy91_wait_us(1);
+}
+
+static inline void gy91_release(void)
+{
+    gy91_wait_us(1);
+    ELBEAR_D4_PORT->SET = ELBEAR_D4_PIN;
+}
+
+static inline uint32_t gy91_exchange(uint8_t *bytes, unsigned count)
+{
+    gy91_select();
     uint32_t error = mik32_spi_exchange(SPI_1, bytes, count, cycles, 32U * 400U);
     if (error)
         SPI_1->ENABLE = 0;
-    gy91_wait_us(1);
-    ELBEAR_D4_PORT->SET = ELBEAR_D4_PIN;
+    gy91_release();
     return error;
 }
+
+#if LAB_DMA
+#include "mik32_spi_dma.h"
+static inline uint32_t gy91_dma_start(const uint8_t *tx, uint8_t *rx, unsigned count)
+{
+    gy91_select();
+    return dma_pair_start(DMA_CONFIG, SPI_1, DMA_SPI_1_INDEX, tx, rx, count);
+}
+
+static inline uint32_t gy91_dma_finish(uint32_t error, uint32_t start, uint32_t budget)
+{
+    if (!error)
+        error = dma_pair_wait(DMA_CONFIG, SPI_1, cycles, start, budget);
+    if (error)
+        error |= dma_pair_abort(DMA_CONFIG, SPI_1, cycles, 32U * 100U);
+    gy91_release();
+    return error;
+}
+#endif

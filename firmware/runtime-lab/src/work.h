@@ -19,7 +19,11 @@ static struct
 static void work_start(Trial trial)
 {
 #if LAB_IMU
+#if LAB_DMA
+    work.iterations = 256;
+#else
     work.iterations = 256U * trial;
+#endif
     /* A transport fault latches until reset. Do not retry a partial frame. */
     imu.transfers = imu.ready = imu.peak_cycles = imu.max_gap = imu.last = 0;
     imu.sample = (MpuSample){0};
@@ -30,7 +34,7 @@ static void work_start(Trial trial)
     work.peak_cycles = work.max_finish_us = work.late = 0;
 }
 
-#if LAB_PLACEMENT
+#if LAB_PLACEMENT || LAB_DMA
 #include "spifi.h"
 #if LAB_PLACEMENT == 2
 __attribute__((section(".ram_text")))
@@ -46,13 +50,21 @@ uint32_t integer_step(uint32_t x, uint32_t count)
     return x;
 }
 
+#if LAB_DMA
+#include "dma_lab.h"
+#endif
+
 static void work_step(uint32_t target)
 {
     uint32_t start = cycles();
 #if LAB_IMU
     if (!imu.error)
     {
+#if LAB_DMA
+        imu.error = dma_lab_sample();
+#else
         imu.error = mpu_sample(gy91_exchange, &imu.sample);
+#endif
         uint32_t end = cycles();
         if (end - start > imu.peak_cycles)
             imu.peak_cycles = end - start;
@@ -69,7 +81,13 @@ static void work_step(uint32_t target)
         }
     }
 #endif
+#if LAB_DMA
+    if (bench.mode != HEAVY)
+        work.state = integer_step(work.state, DMA_PREFIX);
+    work.state = integer_step(work.state, work.iterations - DMA_PREFIX);
+#else
     work.state = integer_step(work.state, work.iterations);
+#endif
     uint32_t elapsed = cycles() - start;
     uint32_t finish = SCR1_TIMER->MTIME - target;
     if (elapsed > work.peak_cycles)
@@ -83,7 +101,11 @@ static void work_step(uint32_t target)
 static void work_report(void)
 {
 #if LAB_IMU
+#if LAB_DMA
+    dma_lab_report();
+#else
     field("IMU source=", elbear_clock_read().source);
+#endif
     field(" odr=", LAB_ODR);
     field(" error=", imu.error);
     field(" transfers=", imu.transfers);

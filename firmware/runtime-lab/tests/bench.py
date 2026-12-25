@@ -11,6 +11,7 @@ COMMON = "source hz trial periods irq early dispatch irq_late_us dispatch_late_u
 EXTERNAL = "ext peak empty both tx edges no_latch isolated stopped ext_cycles"
 LOAD = "iterations state work_cycles finish_us late"
 IMU = "odr error transfers ready sample_cycles gap_cycles ax ay az gx gy gz"
+DMA = "setup wait busy copies abort active id"
 
 
 @lru_cache(maxsize=6)
@@ -27,7 +28,7 @@ def capture(port, path, groups, jitter):
     # Opening this port may reset the board. Never send commands or overwrite a log.
     with path.open("xb") as log, serial.Serial(port, 115200, timeout=6, exclusive=True) as uart:
         for _ in range(groups * (2 if jitter else 3)):
-            line = uart.read_until(b"\n", size=24000 if jitter else 512)
+            line = uart.read_until(b"\n", size=24000 if jitter else 768)
             log.write(line)
             log.flush()
             if not line.endswith(b"\r\n"):
@@ -52,6 +53,9 @@ def records(path, env, groups):
     if env.startswith(("imu-", "oversample-")):
         prefix = "IMU"
         keys.update(LOAD.split() + IMU.split())
+    if env in ("dma-1000", "contend-1000"):
+        prefix = "DMA"
+        keys.update(LOAD.split() + IMU.split() + DMA.split())
     hz = int(env.split("-")[1])
     lines = path.read_bytes().split(b"\r\n")
     count = (2 if jitter else 3) * groups
@@ -105,7 +109,17 @@ def report(env, rows, intervals):
             iterations = (0, 512, 1536)[trial]
             if "odr" in row:
                 iterations = 256 * trial
-                expected.update(odr=1000 if env == "imu-1000" else 500, error=0, transfers=n)
+                expected.update(odr=500 if env in ("imu-500", "oversample-1000") else 1000,
+                                error=0, transfers=n)
+                if "abort" in row:
+                    iterations = 256
+                    expected.update(id=112, active=1, copies=n if env == "contend-1000" else 0)
+                    if not row["abort"] or row["busy"] > n:
+                        failed.append(f"window {i + 1} invalid DMA diagnostics")
+                    if trial == 0:
+                        expected.update(setup=0, wait=0, busy=0)
+                    elif not row["setup"] or not row["wait"]:
+                        failed.append(f"window {i + 1} missing DMA timing")
                 if not 0 < row["ready"] <= row["transfers"]:
                     failed.append(f"window {i + 1} invalid ready count")
                 if any(row[k] > 65535 for k in ("ax", "ay", "az", "gx", "gy", "gz")):
@@ -142,7 +156,8 @@ def report(env, rows, intervals):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     profiles = ["scr1", "jitter", "load", "imu"]
-    parser.add_argument("env", choices=["epic-500", "ram-1000", "flash-1000", "oversample-1000"] + [
+    extra = ["epic-500", "ram-1000", "flash-1000", "oversample-1000", "dma-1000", "contend-1000"]
+    parser.add_argument("env", choices=extra + [
         f"{profile}-{hz}" for profile in profiles for hz in (500, 1000)
     ])
     parser.add_argument("log", type=Path)

@@ -31,6 +31,13 @@ def check(elf):
     assert base == 0x02000000 and entry % 64 == 0
     assert base <= entry < handler < end <= symbols["_end"] <= symbols["_heap_end"]
     assert symbols["published"] % 4 == 0
+    if elf.parent.name in ("dma-1000", "contend-1000"):
+        buffers = {"dma_rx": 16, "dma_tx": 16}
+        if elf.parent.name == "contend-1000":
+            buffers.update(copy_src=512, copy_dst=512)
+        ranges = sorted((symbols[k], symbols[k] + size) for k, size in buffers.items())
+        assert all(end <= lo < hi <= symbols["_end"] for lo, hi in ranges)
+        assert all(a[1] <= b[0] for a, b in zip(ranges, ranges[1:]))
     stub = run("objdump", "-d", f"--start-address={entry}", f"--stop-address={entry + 4}")
     assert re.search(rf"\bj\s+{handler:x} <raw_trap_handler>", stub), stub
     body = run("objdump", "-d", "--disassemble=raw_trap_handler")
@@ -68,3 +75,6 @@ if __name__ == "__main__":
     if {"flash-1000", "ram-1000"} <= kernels.keys():
         assert kernels["ram-1000"] and kernels["ram-1000"] == kernels["flash-1000"]
         print("PASS: matching SPIFI and SRAM instruction encodings")
+    if {"dma-1000", "contend-1000"} <= kernels.keys():
+        assert kernels["dma-1000"] and kernels["dma-1000"] == kernels["contend-1000"]
+        print("PASS: separate SRAM buffers and matching DMA workload encodings")
