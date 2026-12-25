@@ -15,7 +15,9 @@ or keyboard commands. Keep ESCs, propulsion power and the receiver disconnected.
   through setup, telemetry and recovery.
 - The [foreground](src/main.c) checks freshness on every dispatch, polls
   the IMU and runs the filter only on an accepted sample. The
-  [scheduler](runtime.md) admits at most one background step per tick.
+  [supervisor](safety.md) checks preflight conditions and records faults
+  even on ticks with no new sample. The [scheduler](runtime.md) then
+  admits at most one background step per tick.
 - The [IMU service](src/sensors/imu.c) performs at most one bounded SPI transaction
   per call. After a 120 ms power-up interval it verifies `WHO_AM_I`, selects
   SPI, writes and reads back the [register settings](../shared/mpu6500.h),
@@ -59,6 +61,9 @@ snapshot time; receiving the last byte takes hundreds of milliseconds.
 | `load`, `checks` | Foreground time in permille for the last completed 500-tick window (zero on the first report); freshness task executions |
 | `health`, `poll`, `filter`, `snap`, `tx` | Maximum callback times in µs since startup |
 | `defer`, `merge`, `budget` | Background steps postponed, periodic releases coalesced, task budget violations |
+| `safe`, `state`, `block` | Peak supervisor time in µs, [state and preflight mask](safety.md); normal bench values are state 2 and mask 14 |
+| `active`, `latch`, `hist` | Current, latched and cumulative fault masks since boot |
+| `grants`, `done` | Successful permission checks (must remain zero), verified dispatch completions before this snapshot |
 | `dt`, `a{x,y,z}`, `g{x,y,z}`, `f{x,y,z}` | Last accepted interval in µs, signed acceleration, gyro and filtered gyro in raw sensor counts; filtered values truncate toward zero |
 
 Use the validity flag even when all axes read zero. Counts are uncalibrated
@@ -76,6 +81,8 @@ cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -fno-saniti
 /tmp/bf-service
 cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -fno-sanitize-recover=all -Isrc tests/scheduler.c src/runtime/scheduler.c -o /tmp/bf-scheduler
 /tmp/bf-scheduler
+cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -fno-sanitize-recover=all -Isrc -I../shared tests/safety.c src/safety/supervisor.c -o /tmp/bf-safety
+/tmp/bf-safety
 ```
 
 Verify the [sensor harness and identity](../runtime-lab/acquisition.md#procedure).
@@ -104,8 +111,8 @@ python tests/check.py core-load core-load.log --capture /dev/ttyUSB0
 ```
 
 Restore the selected non-injecting image after the tests. See
-[runtime results](runtime.md) for the current firmware. Use `--legacy`
-only when replaying the original records below.
+[supervisor results](safety.md) for the current firmware. Use `--runtime`
+for archived `17f3334` records and `--legacy` for the original records below.
 
 ## Board record before scheduler integration
 

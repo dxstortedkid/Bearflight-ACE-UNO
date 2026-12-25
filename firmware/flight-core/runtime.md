@@ -2,6 +2,10 @@
 
 dxstortedkid · GPL-3.0-only · 2026-12-26 · [Flight Core](README.md)
 
+This record covers the scheduler before [system supervision](safety.md)
+was added. The supervisor now runs after the conditional filter and
+before background admission.
+
 ## Objective
 
 Preserve the 1 ms polling deadline during IMU startup, normal acquisition,
@@ -154,7 +158,7 @@ additional transfers each time.
 ## Capture provenance
 
 Local `2026-12-26-<series>-<image>.log` files, SHA-256. Replay `runtime`
-with the checker from `4c3e343` and `sram` with the current checker.
+with the checker from `4c3e343` and `sram` with `--runtime` on the current checker.
 Replay the restoration records with `../runtime-lab/tests/bench.py`
 using `imu-1000` and `--groups 1`.
 

@@ -52,7 +52,7 @@ tests and ELF inspection cannot establish physical timing or reset behavior.
 | 07 | [Sensor validation](../../firmware/runtime-lab/freshness.md) | Inject repeated, missing and late observations; verify freshness and recovery independently of link health | Expiry, replay, wrap and recovery tested | SPI-only virtual updates, simulated silence and timed abort verified; physical disconnect pending |
 | 08 | Estimation | Compare delay, noise, precision, memory and runtime using replay and independent references | [Arithmetic](../../firmware/runtime-lab/arithmetic.md) checked; initial three-axis smoother integrated | [Continuous IMU service](../../firmware/flight-core/) passed at 1 kHz; estimator pending |
 | 09 | Control and allocation | Check units, reset, saturation feedback, sample interval and virtual output constraints | Planned | Virtual first |
-| 10 | Supervision and reset | Test simultaneous faults, inhibit, reauthorization and retained peripheral state through WDT reset with passive loads | Planned | Pending |
+| 10 | [Supervision and reset](../../firmware/flight-core/safety.md) | Test simultaneous faults, inhibit, reauthorization and retained peripheral state through WDT reset with passive loads | Host transitions, permission and progress checks passed | Inhibition and fault retention tested; WDT reset pending |
 | 11 | Integrated simulation | Run the foreground logic against deterministic events, a simulated plant and recorded inputs | Planned | N/A |
 | 12 | Target qualification | Verify service bounds, stack margin, output inhibition and reset with external instrumentation | Planned | Pending |
 
@@ -63,12 +63,12 @@ a separate review of boot, reset, expiry and pin ownership.
 
 ## Experiment record
 
-**Next firmware work:** add explicit system supervision to the
-[Flight Core runtime](../../firmware/flight-core/runtime.md). Run it on
-every dispatch even without a new observation. Define the permission
-check before connecting a virtual four-channel output boundary.
-Test startup inhibition, stale data, simultaneous faults and recovery on
-the host. Keep receiver hardware and physical actuator interfaces disabled.
+**Next firmware work:** add bounded, read-only diagnostics for task
+timing, preflight blocks, active faults and retained history. Preserve
+the [supervisor](../../firmware/flight-core/safety.md) and its progress
+checks under console load. Before connecting virtual outputs, test
+command generation changes and expiry at the publication boundary.
+Keep receiver hardware and physical actuator interfaces disabled.
 Recheck the continuous 1 kHz budget on the board after integration.
 Filter comparison and tuning can follow once the runtime interfaces settle.
 Receiver work still requires a bounded streaming parser and discontinuity tests.
