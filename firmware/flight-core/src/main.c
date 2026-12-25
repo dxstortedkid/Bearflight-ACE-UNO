@@ -8,6 +8,9 @@
 #include "diagnostics/status.h"
 #include "platform/placement.h"
 #include "platform/timer.h"
+#if CORE_CLI
+#include "diagnostics/cli.h"
+#endif
 
 #ifndef CORE_FAULT_TEST
 #define CORE_FAULT_TEST 0
@@ -89,7 +92,14 @@ RAM_CODE static void supervise(void)
 
 static void capture(void)
 {
+#if CORE_CLI
+    static Cli cli;
+    extern char _end[], __RAM_TEXT_START__[];
+    cli_step(&cli, &console_rx, &report, &imu, &app,
+             (uintptr_t)_end - (uintptr_t)__RAM_TEXT_START__);
+#else
     snapshot(&report, &imu, &app, CORE_FAULT_TEST + 2 * CORE_LOAD_TEST);
+#endif
 }
 
 static void transmit(void)
@@ -99,15 +109,30 @@ static void transmit(void)
 }
 
 /* Initial bench allowances in microseconds, including callback overhead. */
-static Runtime app = {
-    .health = {.run = health, .budget_us = 60},
-    .poll = {.run = poll, .budget_us = 600},
-    .filter = {.run = filter, .budget_us = 100},
-    .supervise = {.run = supervise, .budget_us = 140},
-    .background = {
-        [SNAPSHOT] = {.task = {.run = capture, .budget_us = 200}, .period = 500, .due = 500},
-        [TRANSMIT] = {.task = {.run = transmit, .budget_us = 120}},
-    }};
+#if CORE_CLI
+enum
+{
+    CAPTURE_US = 240,
+    REPORT_PERIOD = 0
+};
+#else
+enum
+{
+    CAPTURE_US = 200,
+    REPORT_PERIOD = 500
+};
+#endif
+
+static Runtime app = {.health = {.run = health, .budget_us = 60},
+                      .poll = {.run = poll, .budget_us = 600},
+                      .filter = {.run = filter, .budget_us = 100},
+                      .supervise = {.run = supervise, .budget_us = 140},
+                      .background = {
+                          [SNAPSHOT] = {.task = {.run = capture, .budget_us = CAPTURE_US},
+                                        .period = REPORT_PERIOD,
+                                        .due = REPORT_PERIOD},
+                          [TRANSMIT] = {.task = {.run = transmit, .budget_us = 120}},
+                      }};
 
 static void dispatch(Scheduler *s)
 {
@@ -119,6 +144,10 @@ static void dispatch(Scheduler *s)
 
     if (report.cursor)
         task_request(&app.background[TRANSMIT], s->tick);
+#if CORE_CLI
+    else if (console_rx.head != console_rx.tail)
+        task_request(&app.background[SNAPSHOT], s->tick);
+#endif
 #if CORE_LOAD_TEST
     /* Two consecutive tight releases per report. No interrupt masking. */
     if (s->tick > 500 && (s->tick % 500 == 100 || s->tick % 500 == 101))

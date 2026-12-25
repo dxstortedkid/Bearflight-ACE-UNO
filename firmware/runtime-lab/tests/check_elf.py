@@ -31,12 +31,16 @@ def check(elf):
     assert base == 0x02000000 and entry % 64 == 0
     assert base <= entry < handler < end <= symbols["_end"] <= symbols["_heap_end"]
     assert symbols["published"] % 4 == 0
-    if elf.parent.name in ("core", "core-fault", "core-load"):
+    cli = elf.parent.name.startswith("core-cli")
+    if cli or elf.parent.name in ("core", "core-fault", "core-load"):
         for name in ("schedule_begin", "schedule_end", "task_run", "task_request",
                      "schedule_background", "timer_now", "timer_tick", "supervise",
                      "safety_update", "safety_permit", "safety_finish"):
             assert base <= symbols[name] < end, name
-        assert ("test_exchange" in symbols) == (elf.parent.name == "core-fault")
+        assert ("test_exchange" in symbols) == elf.parent.name.endswith("-fault")
+        assert ("console_rx" in symbols) == ("cli_step" in symbols) == cli
+        if cli:
+            assert base <= symbols["cli_step"] < end
     if elf.parent.name.startswith("budget-"):
         assert "math_run" not in symbols
         for name in ("normalize", "math_filter", "math_vector", "math_quat", "math_pid", "math_pipeline"):
@@ -64,7 +68,9 @@ def check(elf):
     assert re.search(rf"\bj\s+{handler:x} <raw_trap_handler>", stub), stub
     body = run("objdump", "-d", "--disassemble=raw_trap_handler")
     assert len(re.findall(r"\bmret\b", body)) == 1
-    if elf.parent.name == "epic-500":
+    if cli:
+        assert re.search(r"\bcsrc\s+mie,", body), "missing UART interrupt cutoff"
+    elif elf.parent.name == "epic-500":
         assert re.search(r"\bcsrc\s+mie,", body), "missing external interrupt cutoff"
         assert "external_stopped" in symbols
     else:

@@ -12,6 +12,9 @@ static inline bool board_init(void)
         clock.ahb_div != 1 || clock.apb_p_div != 1 || clock.apb_m_div != 1)
         return false;
     USART_HandleTypeDef tx = {.Instance = UART_0, .transmitting = Enable};
+#if CORE_CLI
+    tx.receiving = Enable;
+#endif
     __HAL_PCC_PAD_CONFIG_CLK_ENABLE();
     __HAL_PCC_GPIO_0_CLK_ENABLE();
     HAL_USART_MspInit(&tx);
@@ -19,7 +22,11 @@ static inline bool board_init(void)
     UART_0->CONTROL2 = 0;
     UART_0->CONTROL3 = 0;
     UART_0->DIVIDER = (ELBEAR_BOARD_CPU_HZ + 57600U) / 115200U;
-    UART_0->CONTROL1 = UART_CONTROL1_TE_M | UART_CONTROL1_UE_M;
+    uint32_t control = UART_CONTROL1_TE_M | UART_CONTROL1_UE_M;
+#if CORE_CLI
+    control |= UART_CONTROL1_RE_M;
+#endif
+    UART_0->CONTROL1 = control;
     gy91_bus_init();
     return true;
 }
