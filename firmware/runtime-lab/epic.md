@@ -73,7 +73,7 @@ From `firmware/runtime-lab` with the [vendor bundle](../../docs/development/envi
 
 ```sh
 sdk="${PLATFORMIO_CORE_DIR:-$HOME/.platformio}/packages/framework-mik32v2-sdk"
-cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -fno-sanitize-recover=all -Isrc -isystem "$sdk/shared/periphery" tests/epic.c -o /tmp/bf-epic
+cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -fno-sanitize-recover=all -Isrc -I../shared -isystem "$sdk/shared/periphery" tests/epic.c -o /tmp/bf-epic
 /tmp/bf-epic
 pio run -e scr1-500 -e scr1-1000 -e epic-500
 python tests/check_elf.py scr1-500 scr1-1000 epic-500

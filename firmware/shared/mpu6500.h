@@ -23,6 +23,22 @@ static inline uint32_t mpu_probe(MpuExchange transfer, uint8_t *identity)
     return *identity == MPU_ID ? 0 : MPU_ID_ERROR;
 }
 
+/* Keep the original lab initializer and allow static storage in the continuous build. */
+// clang-format off
+#define MPU_SETTINGS(divider) {                                  \
+    {0x6b, 1}, /* Awake, automatic clock selection. */             \
+    {0x6c, 0}, /* All axes enabled. */                            \
+    {0x38, 0}, /* No external interrupt pin required. */          \
+    {0x37, 0}, /* Read INT_STATUS to clear. */                    \
+    {0x23, 0}, /* FIFO inputs off. */                             \
+    {0x1b, 0}, /* 250 dps, FCHOICE_B = 0. */                     \
+    {0x1c, 0}, /* 2 g. */                                        \
+    {0x1d, 2}, /* Accelerometer DLPF. */                         \
+    {0x1a, 2}, /* Gyro DLPF, 1 kHz internal sample rate. */       \
+    {0x19, (divider)},                                           \
+}
+// clang-format on
+
 /* Configure volatile registers only after checking identity. The interface
  * reset in USER_CTRL is self-clearing; verify the persistent fields below. */
 static inline uint32_t mpu_configure(MpuExchange transfer, void (*wait_us)(uint32_t),
@@ -36,18 +52,7 @@ static inline uint32_t mpu_configure(MpuExchange transfer, void (*wait_us)(uint3
     if (error)
         return error;
     wait_us(1000);
-    const uint8_t settings[][2] = {
-        {0x6b, 1}, /* Awake, automatic clock selection. */
-        {0x6c, 0}, /* All axes enabled. */
-        {0x38, 0}, /* No external interrupt pin required. */
-        {0x37, 0}, /* Read INT_STATUS to clear. */
-        {0x23, 0}, /* FIFO inputs off. */
-        {0x1b, 0}, /* 250 dps, FCHOICE_B = 0. */
-        {0x1c, 0}, /* 2 g. */
-        {0x1d, 2}, /* Accelerometer DLPF. */
-        {0x1a, 2}, /* Gyro DLPF, 1 kHz internal sample rate. */
-        {0x19, divider},
-    };
+    const uint8_t settings[][2] = MPU_SETTINGS(divider);
     for (unsigned i = 0; i < sizeof settings / sizeof settings[0]; ++i)
     {
         uint8_t frame[] = {settings[i][0], settings[i][1]};

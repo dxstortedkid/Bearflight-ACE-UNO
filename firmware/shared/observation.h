@@ -3,7 +3,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* Foreground only. All times are in microseconds on the same wrapping clock.
+/* Foreground only. All times are microseconds on the same wrapping clock.
  * Service and sequence differences must remain below half the counter range. */
 typedef struct
 {

@@ -16,9 +16,9 @@ in that order for chip behavior, exceptions and physical routing.
 
 | Layer | Evidence and implementation |
 | --- | --- |
-| [MIK32 SPI](src/mik32_spi.h) | M pp. 161–164, 169–179, tables 83–89. APB accesses are 32-bit. Both FIFOs hold eight bytes. Account for one RX byte per TX byte, including the command byte. Limit outstanding writes to eight and test `TX_FIFO_FULL`. `TX_FIFO_NOT_FULL` depends on the threshold. |
-| [Elbear and harness](src/elbear_gy91.h) | M pin functions, E §7.2, B p. 2. SPI1 uses P1.0/1/2 for MISO/MOSI/SCLK (D12/D11/D13). P1.3 must use the serial function with pull-up even with GPIO selects. Leave D10 open; do not drive P1.6 to change its switch. Preload D4/P0.8 and D8/P1.9 high before enabling outputs. Only D4 selects the MPU. |
-| [MPU6500](src/mpu6500.h) | InvenSense [PS-MPU-6500A-01 rev. 1.3](https://github.com/libdriver/mpu6500/blob/9d1b7f425b05edd9621f710e40cb84d381216577/datasheet/mpu6500_product_specification.pdf), table 7 and §§6.1, 6.5; [RM-MPU-6500A-00 rev. 2.1](https://github.com/libdriver/mpu6500/blob/9d1b7f425b05edd9621f710e40cb84d381216577/datasheet/mpu6500_register_map.pdf), §§4.4–4.8, 4.19–4.21, 4.33–4.35. Manufacturer documents obtained from a mirror. The protocol accepts transfer and delay functions, with no board pin names or controller registers. |
+| [MIK32 SPI](../shared/mik32_spi.h) | M pp. 161–164, 169–179, tables 83–89. APB accesses are 32-bit. Both FIFOs hold eight bytes. Account for one RX byte per TX byte, including the command byte. Limit outstanding writes to eight and test `TX_FIFO_FULL`. `TX_FIFO_NOT_FULL` depends on the threshold. |
+| [Elbear and harness](../shared/elbear_gy91.h) | M pin functions, E §7.2, B p. 2. SPI1 uses P1.0/1/2 for MISO/MOSI/SCLK (D12/D11/D13). P1.3 must use the serial function with pull-up even with GPIO selects. Leave D10 open; do not drive P1.6 to change its switch. Preload D4/P0.8 and D8/P1.9 high before enabling outputs. Only D4 selects the MPU. |
+| [MPU6500](../shared/mpu6500.h) | InvenSense [PS-MPU-6500A-01 rev. 1.3](https://github.com/libdriver/mpu6500/blob/9d1b7f425b05edd9621f710e40cb84d381216577/datasheet/mpu6500_product_specification.pdf), table 7 and §§6.1, 6.5; [RM-MPU-6500A-00 rev. 2.1](https://github.com/libdriver/mpu6500/blob/9d1b7f425b05edd9621f710e40cb84d381216577/datasheet/mpu6500_register_map.pdf), §§4.4–4.8, 4.19–4.21, 4.33–4.35. Manufacturer documents obtained from a mirror. The protocol accepts transfer and delay functions, with no board pin names or controller registers. |
 
 The local Mikron PDF matched the SHA-256 in the source index. The errata
 download required disabling certificate verification; the master-mode
@@ -155,7 +155,7 @@ From `firmware/runtime-lab` with the [vendor bundle](../../docs/development/envi
 
 ```sh
 sdk="${PLATFORMIO_CORE_DIR:-$HOME/.platformio}/packages/framework-mik32v2-sdk"
-cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -fno-sanitize-recover=all -Isrc -isystem "$sdk/shared/periphery" tests/acquisition.c -o /tmp/bf-acquisition
+cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -fno-sanitize-recover=all -Isrc -I../shared -isystem "$sdk/shared/periphery" tests/acquisition.c -o /tmp/bf-acquisition
 /tmp/bf-acquisition
 pio run -e mpu-probe -e imu-500 -e imu-1000 -e oversample-1000
 python tests/check_elf.py mpu-probe imu-500 imu-1000 oversample-1000

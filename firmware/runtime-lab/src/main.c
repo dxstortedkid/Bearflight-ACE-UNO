@@ -209,6 +209,9 @@ static void field(const char *name, uint32_t value)
 
 #if LAB_PROBE || LAB_IMU
 #include "elbear_gy91.h"
+#if LAB_DMA
+#include "elbear_gy91_dma.h"
+#endif
 #include "mpu6500.h"
 #endif
 #if LAB_WORK

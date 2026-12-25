@@ -25,7 +25,7 @@ SCR1 timer both run at nominal 1 kHz from independent clocks.
 | M tables 8, 12 and 85 | The length counter can advance before a write completes. Wait for both channels ready, check both bus error bits and each SPI status snapshot, require bus idle and reject residual RX data. |
 
 [Chip code](src/mik32_spi_dma.h) takes the DMA block, SPI instance and
-request number. The [binding](src/elbear_gy91.h) supplies the route and
+request number. The [binding](src/elbear_gy91_dma.h) supplies the route and
 select timing. The [experiment](src/dma_lab.h) owns its channels exclusively,
 including on errors. The transport uses two distinct static SRAM buffers,
 RISC-V I/O fences and a poisoned status byte (`0xff`) before starting.
@@ -174,7 +174,7 @@ From `firmware/runtime-lab`:
 
 ```sh
 sdk="${PLATFORMIO_CORE_DIR:-$HOME/.platformio}/packages/framework-mik32v2-sdk"
-cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -fno-sanitize-recover=all -Isrc -isystem "$sdk/shared/periphery" tests/dma.c -o /tmp/bf-dma
+cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -fno-sanitize-recover=all -Isrc -I../shared -isystem "$sdk/shared/periphery" tests/dma.c -o /tmp/bf-dma
 /tmp/bf-dma
 pio run -e dma-1000 -e contend-1000
 python tests/check_elf.py dma-1000 contend-1000

@@ -30,7 +30,7 @@ including on an empty poll. The periodic release is independent of sensor
 activity. Supervision still depends on foreground progress. A blocked CPU
 requires separate watchdog coverage.
 
-The [observation gate](src/observation.h) uses only unsigned timestamps
+The [observation gate](../shared/observation.h) uses only unsigned timestamps
 and job sequences. It has no chip or board dependency. The lab records:
 
 - `target`: scheduled poll time; `completed`: time after SPI and decoding;
@@ -151,7 +151,7 @@ power only, with the receiver, ESCs and propulsion supply disconnected.
 From `firmware/runtime-lab`:
 
 ```sh
-cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -fno-sanitize-recover=all -Isrc tests/observation.c -o /tmp/bf-observation
+cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -fno-sanitize-recover=all -Isrc -I../shared tests/observation.c -o /tmp/bf-observation
 /tmp/bf-observation
 pio run -e fresh-1000 -e fresh-2000 -e imu-1000
 python tests/check_elf.py fresh-1000 fresh-2000

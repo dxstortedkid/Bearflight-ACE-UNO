@@ -2,7 +2,7 @@
 #pragma once
 #include <stdint.h>
 
-/* Use unsigned differences for durations shorter than one counter revolution. */
+/* Use unsigned differences for durations shorter than one counter wrap. */
 static inline __attribute__((always_inline)) uint32_t cycles(void)
 {
     uint32_t value;

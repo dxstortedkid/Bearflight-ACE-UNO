@@ -22,3 +22,4 @@ build/
 /firmware/main/recordings/
 /firmware/main/*.log
 /firmware/runtime-lab/*.log
+/firmware/flight-core/*.log

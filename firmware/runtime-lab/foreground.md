@@ -79,6 +79,6 @@ until the on-board timing windows provide independent bounds.
 Run from `firmware/runtime-lab`:
 
 ```sh
-cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -fno-sanitize-recover=all -Isrc tests/foreground.c -o /tmp/bf-foreground
+cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -fno-sanitize-recover=all -Isrc -I../shared tests/foreground.c -o /tmp/bf-foreground
 /tmp/bf-foreground
 ```

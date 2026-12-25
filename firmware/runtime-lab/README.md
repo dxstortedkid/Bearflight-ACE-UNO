@@ -34,7 +34,7 @@ Install the [pinned vendor packages](../../docs/development/environment.md).
 Run from `firmware/runtime-lab` with Python 3 and a host C11 compiler:
 
 ```sh
-cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -fno-sanitize-recover=all -Isrc tests/deadline.c -o /tmp/bf-deadline
+cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -fno-sanitize-recover=all -Isrc -I../shared tests/deadline.c -o /tmp/bf-deadline
 /tmp/bf-deadline
 pio run
 python tests/check_elf.py

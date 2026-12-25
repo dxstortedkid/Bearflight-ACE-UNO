@@ -10,7 +10,7 @@ typedef struct
 
 /**
  * Advance an absolute schedule; return the number of releases due, including the latest.
- * The lab window is two seconds, with a nonzero period and lateness below 2^32 us.
+ * Requires a nonzero period, lateness below 2^32 us and due fitting in uint32_t.
  * An early or repeated IRQ leaves the schedule unchanged.
  */
 static inline uint32_t lab_release(LabDeadline *d, uint64_t now_us, uint32_t period_us)

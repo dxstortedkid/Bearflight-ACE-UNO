@@ -3,7 +3,7 @@
 #include "spi.h"
 #include <stddef.h>
 
-/* MIK32 V2.2.3, tables 83–89. Caller supplies the active SPI module and CS. */
+/* MIK32 V2.2.3, tables 83–89. The caller supplies the active SPI module and CS. */
 _Static_assert(offsetof(SPI_TypeDef, TXDATA) == 0x1c && offsetof(SPI_TypeDef, RXDATA) == 0x20,
                "Unexpected MIK32 SPI register layout");
 
