@@ -1,4 +1,4 @@
-# Bearflight Flight Core: continuous IMU service
+# Bearflight Flight Core: cooperative runtime
 
 dxstortedkid · GPL-3.0-only · Elbear ACE UNO rev. 1.1.0 · USB bench only
 
@@ -9,11 +9,14 @@ or keyboard commands. Keep ESCs, propulsion power and the receiver disconnected.
 
 ## Operation
 
-- The [timer ISR](src/main.c) advances an absolute 1 ms deadline in SRAM.
+- The [timer ISR](src/platform/timer.c) advances an absolute 1 ms deadline in SRAM.
   One aligned counter publishes the latest release. The foreground counts
-  skipped releases and performs one service call. The timer continues
+  skipped releases and dispatches the latest tick. The timer continues
   through setup, telemetry and recovery.
-- The [IMU service](src/imu.c) performs at most one bounded SPI transaction
+- The [foreground](src/main.c) checks freshness on every dispatch, polls
+  the IMU and runs the filter only on an accepted sample. The
+  [scheduler](runtime.md) admits at most one background step per tick.
+- The [IMU service](src/sensors/imu.c) performs at most one bounded SPI transaction
   per call. After a 120 ms power-up interval it verifies `WHO_AM_I`, selects
   SPI, writes and reads back the [register settings](../shared/mpu6500.h),
   waits for settling and confirms identity. All long waits use deadlines.
@@ -40,19 +43,22 @@ concerns the USART1 synchronous clock.
 
 ### Reading status
 
-Every 500 releases the foreground takes a [snapshot](src/status.h).
+Every 500 releases a [snapshot](src/diagnostics/status.h) becomes due.
 It sends up to one byte per dispatch while TXE is set. If an earlier
 report is still pending, the new snapshot is dropped. Use `tick` as the
 snapshot time; receiving the last byte takes hundreds of milliseconds.
 
 | Fields | Meaning |
 | --- | --- |
-| `test`, `tick` | Fault fixture enabled; timer release number since start |
+| `test`, `tick` | 0 normal, 1 fault fixture, 2 load fixture; release number at capture |
 | `phase` | 0 bus/retry, 1 probe, 2 SPI selection, 3 write, 4 verify, 5 confirm, 6 stream |
 | `gate`, `valid` | 0 waiting, 1 live, 2 expired, 3 fault; `valid=1` requires a subsequent accepted update after seeding |
 | `config`, `reads`, `seeds`, `steps` | Completed configurations, successful bursts including empty polls, initial samples and filter updates |
 | `expired`, `faults`, `last`, `rejected` | Expiries, failures, last error retained across recovery, rejected ready observations |
 | `skip`, `over`, `peak_us`, `drops` | Skipped releases, finishes at or past 1 ms, maximum finish time from scheduled release, skipped reports |
+| `load`, `checks` | Foreground time in permille for the last completed 500-tick window (zero on the first report); freshness task executions |
+| `health`, `poll`, `filter`, `snap`, `tx` | Maximum callback times in µs since startup |
+| `defer`, `merge`, `budget` | Background steps postponed, periodic releases coalesced, task budget violations |
 | `dt`, `a{x,y,z}`, `g{x,y,z}`, `f{x,y,z}` | Last accepted interval in µs, signed acceleration, gyro and filtered gyro in raw sensor counts; filtered values truncate toward zero |
 
 Use the validity flag even when all axes read zero. Counts are uncalibrated
@@ -64,10 +70,12 @@ Use the [pinned packages](../../docs/development/environment.md) and run
 from `firmware/flight-core`:
 
 ```sh
-pio run -e core -e core-fault
-python ../runtime-lab/tests/check_elf.py core core-fault
-cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -fno-sanitize-recover=all -Isrc -I../shared tests/service.c src/imu.c -o /tmp/bf-service
+pio run -e core -e core-fault -e core-load
+python ../runtime-lab/tests/check_elf.py core core-fault core-load
+cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -fno-sanitize-recover=all -Isrc -I../shared tests/service.c src/sensors/imu.c -o /tmp/bf-service
 /tmp/bf-service
+cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -fno-sanitize-recover=all -Isrc tests/scheduler.c src/runtime/scheduler.c -o /tmp/bf-scheduler
+/tmp/bf-scheduler
 ```
 
 Verify the [sensor harness and identity](../runtime-lab/acquisition.md#procedure).
@@ -88,9 +96,18 @@ python tests/check.py core-fault core-fault.log --capture /dev/ttyUSB0
 
 The test image suppresses ready bits during ticks 1480–1519, crosses
 the low timer word rollover at tick 2000 and limits the SPI exchange at
-tick 2480 to 32 µs. Restore the selected non-injecting image afterwards.
+tick 2480 to 32 µs. For background admission testing load the separate
+`.pio/build/core-load/firmware.hex` image and run:
 
-## Board record
+```sh
+python tests/check.py core-load core-load.log --capture /dev/ttyUSB0
+```
+
+Restore the selected non-injecting image after the tests. See
+[runtime results](runtime.md) for the current firmware. Use `--legacy`
+only when replaying the original records below.
+
+## Board record before scheduler integration
 
 Revision `53d486d`, serial reset, nominal OSC32M, unit bus divisors, 1 kHz
 MPU and poll rates. The question was whether setup, streaming, filtering,

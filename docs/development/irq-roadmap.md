@@ -46,7 +46,7 @@ tests and ELF inspection cannot establish physical timing or reset behavior.
 | 01 | [SCR1 trap entry and clock](../../firmware/runtime-lab/) | Check linked entry, stack alignment, saved registers, `mret`, clock source and dividers | ELF checks passed | Serial reset, OSC32M and unit dividers observed |
 | 02 | [Absolute timer deadlines and foreground handoff](../../firmware/runtime-lab/bench.md) | Compare 500/1000 Hz, cross low-word wrap, account for skipped periods and late dispatches | Host checks passed | 60 windows matched predictions |
 | 03 | [EPIC and GPIO](../../firmware/runtime-lab/epic.md) | Exercise simultaneous sources, clear order, mux shadow, stuck lines and bounded service | Host model and ELF checked | TX isolation passed; D2 and simultaneous requests pending |
-| 04 | [Foreground scheduler](../../firmware/runtime-lab/foreground.md) | Test input silence, deferrals, budget enforcement, counter wrap and overload with synthetic work | Six host trials passed | [Load and placement measured](../../firmware/runtime-lab/load.md); admission pending |
+| 04 | [Foreground scheduler](../../firmware/runtime-lab/foreground.md) | Test input silence, deferrals, budget enforcement, counter wrap and overload with synthetic work | Six model trials and 100,000 scheduler releases checked | [Continuous dispatch and TX deferral](../../firmware/flight-core/runtime.md) tested at 1 kHz |
 | 05 | [Serial transport](../../firmware/runtime-lab/serial.md) and [receiver boundary](receiver-options.md) | Stress USART interrupts at receiver rates, compare DMA, reject stale or corrupt frames | Host timing and frame checks passed; streaming pending | Receiver deferred |
 | 06 | [IMU acquisition](../../firmware/runtime-lab/acquisition.md) | Compare bounded SPI and DMA; verify mode faults, completion, timestamp origin and DRDY availability | SPI, MPU and DMA tests passed | [Paired DMA, abort and SRAM contention measured](../../firmware/runtime-lab/dma.md); physical mode faults and DRDY pending |
 | 07 | [Sensor validation](../../firmware/runtime-lab/freshness.md) | Inject repeated, missing and late observations; verify freshness and recovery independently of link health | Expiry, replay, wrap and recovery tested | SPI-only virtual updates, simulated silence and timed abort verified; physical disconnect pending |
@@ -63,8 +63,10 @@ a separate review of boot, reset, expiry and pin ownership.
 
 ## Experiment record
 
-**Next firmware work:** extend [Flight Core](../../firmware/flight-core/)
-with explicit supervision and a virtual four-channel output boundary.
+**Next firmware work:** add explicit system supervision to the
+[Flight Core runtime](../../firmware/flight-core/runtime.md). Run it on
+every dispatch even without a new observation. Define the permission
+check before connecting a virtual four-channel output boundary.
 Test startup inhibition, stale data, simultaneous faults and recovery on
 the host. Keep receiver hardware and physical actuator interfaces disabled.
 Recheck the continuous 1 kHz budget on the board after integration.
