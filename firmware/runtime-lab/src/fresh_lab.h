@@ -1,6 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #pragma once
 #include "observation.h"
+#if LAB_BUDGET
+#include "math_kernels.h"
+static MathState computation;
+static uint32_t math_peak, math_sum;
+#endif
 
 /* Fixture limits only. The sensor has a nominal 1 ms output interval. */
 _Static_assert(LAB_ODR == 1000, "Recalculate stimulus and expiry intervals");
@@ -26,6 +31,10 @@ static uint32_t fresh_error;
 
 static void fresh_start(void)
 {
+#if LAB_BUDGET
+    computation = (MathState){.q = {to_unit(encode(16384))}};
+    math_peak = math_sum = 0;
+#endif
     fresh =
         (FreshLab){.gate.last = (uint32_t)START_US, .min_dt = UINT32_MAX, .min_gap = UINT32_MAX};
     /* Discard status left over from console output before starting the timer. */
@@ -70,6 +79,17 @@ static void offer(Observation job, const MpuSample *sample)
         break;
     }
     uint32_t start = SCR1_TIMER->MTIME;
+#if LAB_BUDGET
+    /* A real observation releases one reproducible synthetic load. */
+    uint32_t before = cycles();
+    Stimulus input = stimulus(fresh.steps);
+    if (!math_pipeline(&computation, &input))
+        fresh_error = TEST_FAILED;
+    uint32_t cost = cycles() - before;
+    math_sum += cost;
+    if (cost > math_peak)
+        math_peak = cost;
+#endif
     /* Observable virtual work, no gains, physical integration or outputs. */
     fresh.signature = (fresh.signature * 33U + dt) ^ (uint16_t)sample->gyro[2];
     ++fresh.steps;
@@ -162,6 +182,9 @@ static void fresh_poll(Trial trial, uint32_t tick, uint32_t target)
 
 static void fresh_step(Trial trial, uint32_t tick, uint32_t target)
 {
+#if LAB_BUDGET
+    trial = BASELINE;
+#endif
     ++fresh.checks;
     supervise(SCR1_TIMER->MTIME);
     fresh_poll(trial, tick, target);
@@ -175,7 +198,15 @@ static void fresh_step(Trial trial, uint32_t tick, uint32_t target)
 
 static void fresh_report(void)
 {
+#if LAB_BUDGET
+    field("BUDGET source=", elbear_clock_read().source);
+    field(" math_peak=", math_peak);
+    field(" math_sum=", math_sum);
+    field(" command=", (uint32_t)computation.command);
+    field(" qz=", (uint32_t)computation.q[3]);
+#else
     field("FRESH source=", elbear_clock_read().source);
+#endif
     field(" odr=", LAB_ODR);
     field(" error=", fresh_error);
     field(" checks=", fresh.checks);

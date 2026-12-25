@@ -63,6 +63,9 @@ def records(path, env, groups):
     if env.startswith("fresh-"):
         prefix = "FRESH"
         keys.update(FRESH.split())
+    if env.startswith("budget-"):
+        prefix = "BUDGET"
+        keys.update(FRESH.split() + ["math_peak", "math_sum", "command", "qz"])
     hz = int(env.split("-")[1])
     lines = path.read_bytes().split(b"\r\n")
     count = (2 if jitter else 3) * groups
@@ -110,6 +113,10 @@ def report(env, rows, intervals):
                             isolated=2 if trial == 2 else 0, stopped=0)
         elif "steps" in row:
             quiet, recovery = int(trial == 1), int(trial == 2)
+            if "math_peak" in row:
+                quiet = recovery = 0
+                if not 0 < row["math_peak"] <= row["math_sum"] <= row["steps"] * row["math_peak"]:
+                    failed.append(f"window {i + 1} invalid pipeline cost")
             period = 1000000 // row["hz"]
             expected.update(odr=1000, error=0, checks=n, reads=n - 2 * recovery,
                             seeds=1 + quiet + recovery, repeats=recovery, late=recovery,
@@ -203,7 +210,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     profiles = ["scr1", "jitter", "load", "imu"]
     extra = ["epic-500", "ram-1000", "flash-1000", "oversample-1000", "dma-1000", "contend-1000"]
-    parser.add_argument("env", choices=extra + ["fresh-1000", "fresh-2000"] + [
+    extra += ["fresh-1000", "fresh-2000", "budget-1000", "budget-2000"]
+    parser.add_argument("env", choices=extra + [
         f"{profile}-{hz}" for profile in profiles for hz in (500, 1000)
     ])
     parser.add_argument("log", type=Path)

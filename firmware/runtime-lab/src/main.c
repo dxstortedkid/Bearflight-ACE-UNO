@@ -217,6 +217,9 @@ static void field(const char *name, uint32_t value)
 #if LAB_FRESH
 #include "fresh_lab.h"
 #endif
+#if LAB_MATH && !LAB_BUDGET
+#include "math_lab.h"
+#endif
 
 static void run_window(Trial trial)
 {
@@ -344,6 +347,13 @@ int main(void)
         clock.apb_m_div != 1)
         return 1;
     console_init();
+#if LAB_MATH && !LAB_BUDGET
+    for (;;)
+    {
+        math_run();
+        math_report();
+    }
+#endif
 #if LAB_IMU
     gy91_bus_init();
     gy91_wait_us(120000);

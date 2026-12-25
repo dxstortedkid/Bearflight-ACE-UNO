@@ -31,6 +31,19 @@ def check(elf):
     assert base == 0x02000000 and entry % 64 == 0
     assert base <= entry < handler < end <= symbols["_end"] <= symbols["_heap_end"]
     assert symbols["published"] % 4 == 0
+    if elf.parent.name.startswith("budget-"):
+        assert "math_run" not in symbols
+        for name in ("normalize", "math_filter", "math_vector", "math_quat", "math_pid", "math_pipeline"):
+            assert base <= symbols[name] < end
+    if elf.parent.name.startswith("math-"):
+        in_ram = elf.parent.name == "math-ram"
+        for name in ("math_filter", "math_vector", "math_quat", "math_pid", "math_pipeline"):
+            assert (base <= symbols[name] < end) == in_ram
+        if in_ram:
+            assert base <= symbols["normalize"] < end
+            assert symbols["__divdi3"] >= 0x80000000
+        code = run("objdump", "-d", "--disassemble=math_run")
+        assert len(re.findall(r"\bcsrr\s+\w+,mcycle", code)) == 16
     if elf.parent.name in ("dma-1000", "contend-1000"):
         buffers = {"dma_rx": 16, "dma_tx": 16}
         if elf.parent.name == "contend-1000":
