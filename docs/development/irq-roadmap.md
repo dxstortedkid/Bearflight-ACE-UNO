@@ -50,7 +50,7 @@ tests and ELF inspection cannot establish physical timing or reset behavior.
 | 05 | [Serial transport](../../firmware/runtime-lab/serial.md) and [receiver boundary](receiver-options.md) | Stress USART interrupts at receiver rates, compare DMA, reject stale or corrupt frames | Host timing and frame checks passed; streaming pending | Receiver deferred |
 | 06 | [IMU acquisition](../../firmware/runtime-lab/acquisition.md) | Compare bounded SPI and DMA; verify mode faults, completion, timestamp origin and DRDY availability | SPI, MPU and DMA tests passed | [Paired DMA, abort and SRAM contention measured](../../firmware/runtime-lab/dma.md); physical mode faults and DRDY pending |
 | 07 | [Sensor validation](../../firmware/runtime-lab/freshness.md) | Inject repeated, missing and late observations; verify freshness and recovery independently of link health | Expiry, replay, wrap and recovery tested | SPI-only virtual updates, simulated silence and timed abort verified; physical disconnect pending |
-| 08 | Estimation | Compare delay, noise, precision, memory and runtime using replay and independent references | Planned | Pending |
+| 08 | Estimation | Compare delay, noise, precision, memory and runtime using replay and independent references | [Arithmetic and reference traces](../../firmware/runtime-lab/arithmetic.md) checked; filters pending | Q31 SRAM workload passed at 1 kHz; 2 kHz missed deadlines |
 | 09 | Control and allocation | Check units, reset, saturation feedback, sample interval and virtual output constraints | Planned | Virtual first |
 | 10 | Supervision and reset | Test simultaneous faults, inhibit, reauthorization and retained peripheral state through WDT reset with passive loads | Planned | Pending |
 | 11 | Integrated simulation | Run the foreground logic against deterministic events, a simulated plant and recorded inputs | Planned | N/A |
@@ -67,10 +67,11 @@ a separate review of boot, reset, expiry and pin ownership.
 truncation, corruption, discontinuities and recovery. Confirm that the receiver
 cannot renew a command from a stale or partial frame.
 
-**Next bench work:** compare software floating point, fixed point and
-mixed arithmetic with common inputs and high-precision references. Measure
-error, saturation, cycle counts and memory before choosing a representation.
-Retain both 1 and 2 kHz polling for workload tests with 1 kHz MPU output.
+**Next bench work:** characterize gyro noise, bandwidth and delay at 1 kHz
+polling. Compare filter responses and execution costs with common traces,
+including unequal observation intervals, coefficient quantization, small
+inputs and saturation. Recheck the [measured budget](../../firmware/runtime-lab/arithmetic.md#budget-under-real-sensor-polling)
+before increasing the poll rate or committing to a numeric format.
 The present GY-91 harness assumes no access to INT. If a future module
 exposes it, independently verify [D2](../../firmware/runtime-lab/acquisition.md#drdy-route-to-verify)
 with a known pulse source before connecting DRDY. Keep cold starts separate

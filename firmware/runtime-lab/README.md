@@ -23,6 +23,10 @@ Optional experiments:
   independent work. It also tests timed abort and optional SRAM traffic.
 - [Observation-driven virtual updates](freshness.md) use the SPI-only GY-91
   harness. No INT lead is required. Both images inject short read timeouts.
+- [Arithmetic and execution budgets](arithmetic.md) compare six numeric
+  representations and Q31 code placement. Only the `budget-*` variants
+  of this experiment configure the MPU. Use `tests/math_study.py` for
+  `math-*` images and `tests/bench.py` for `budget-*`.
 
 ## Reproduction
 
