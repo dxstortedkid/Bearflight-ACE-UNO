@@ -18,7 +18,9 @@ Optional experiments:
 
 - [Fixed computation and SPIFI versus SRAM](load.md) runs without sensors.
 - [SPI and MPU6500 acquisition](acquisition.md) requires the D4/D8 GY-91 harness.
-  Start with `mpu-probe`. Only the acquisition profiles configure the sensor.
+  Start with `mpu-probe`. The acquisition and DMA profiles configure the sensor.
+- [Paired SPI DMA](dma.md) compares polling, immediate waiting and overlapping
+  independent work. It also tests timed abort and optional SRAM traffic.
 
 ## Reproduction
 
@@ -56,8 +58,8 @@ offline. Repeat with `scr1-1000`, then `epic-500` after building the
 image. The default is ten consecutive groups of trials 0, 1 and 2, starting
 at trial 0. No lines are skipped. Preserve incomplete runs separately.
 The checker compares event counts to the tables for OSC32M with no external
-GPIO stimulus. A mismatch requires investigation. It applies no timing
-acceptance limit.
+GPIO stimulus. A mismatch requires investigation. The timer-only checker
+applies no timing acceptance limit. Workload profiles check the next deadline.
 
 ### Foreground period measurement
 

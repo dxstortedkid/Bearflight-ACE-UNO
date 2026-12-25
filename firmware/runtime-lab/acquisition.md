@@ -118,7 +118,25 @@ read. The 79 polls without readiness at 1 kHz do not count lost physical
 samples. At twice the sensor rate, counts matched the nominal number of
 updates, but the longest observed gap was still 3.00025 ms. Preserve
 independent health deadlines and check sample age. Compare against an
-external DRDY reference and paired DMA before choosing a transport.
+external DRDY reference before choosing a trigger. The [paired DMA
+experiment](dma.md) measures service costs with the same timer trigger.
+
+### DRDY route to verify
+
+The MPU-6500 package exposes INT on pin 12 (PS §4.1). RM §§4.19–4.21
+describe `INT_PIN_CFG`, `INT_ENABLE` and `INT_STATUS`. With the current
+`INT_ENABLE=0`, the ready bit is readable but does not drive an interrupt
+on the pin. A future pulse test could use `RAW_RDY_EN=1` and active-high
+50 µs pulses, clearing status on `INT_STATUS` reads. M table 101 and B
+p. 2 give D2/P0.10, GPIO IRQ line 2 with MUX=1. See the [EPIC
+experiment](epic.md) for the mux shadow and interrupt handling.
+
+The chip pinout cannot establish whether this GY-91 exposes INT. Inspect
+the module and verify continuity with power removed. Establish the I/O
+voltage and ownership of D2 before connecting. First count known external
+pulses independently of the GPIO latch. Then compare DRDY edges, SPI
+completion and status reads over the same interval. Until that fixture
+exists, keep the external interrupt disabled.
 
 Raw logs remain local. The SHA-256 digests below identify
 `2026-12-25-final-<environment>.log` in table order.
