@@ -16,6 +16,25 @@ deadline releases health checks even during sensor silence. A delayed loop
 accounts for lost work without integrating a repeated observation. Every
 foreground step must have a bound, including error handling.
 
+## Design and porting rules
+
+Start each peripheral change with the applicable revision of the Mikron
+technical description and MIK32V2 errata. Record register semantics,
+reset state, clock domain and limits before selecting an SDK API. Check
+the SCR1 specification for core behavior, the component manufacturer's
+specification for its interface, and the actual board schematic for pin
+routing, power, pull resistors and conflicts. The SDK supplies register
+definitions. Resolve discrepancies explicitly in the experiment record.
+See the [source index](irq-study.md#hardware-evidence).
+
+Keep the chip driver independent of connector names and sensor types.
+Keep the device protocol independent of the SPI instance. A board binding
+owns pins, chip selects, clock assumptions and wiring. When the board
+changes, review the binding, boot path, memory map and diagnostic port;
+repeat target checks even if the MIK32 part number stays the same.
+The [first SPI binding](../../firmware/runtime-lab/acquisition.md) follows
+this separation. The lab entry point and console still target Elbear.
+
 ## Milestones
 
 Advance the board validation column only after a recorded experiment. Host
@@ -27,10 +46,10 @@ tests and ELF inspection cannot establish physical timing or reset behavior.
 | 01 | [SCR1 trap entry and clock](../../firmware/runtime-lab/) | Check linked entry, stack alignment, saved registers, `mret`, clock source and dividers | ELF checks passed | Serial reset, OSC32M and unit dividers observed |
 | 02 | [Absolute timer deadlines and foreground handoff](../../firmware/runtime-lab/bench.md) | Compare 500/1000 Hz, cross low-word wrap, account for skipped periods and late dispatches | Host checks passed | 60 windows matched predictions |
 | 03 | [EPIC and GPIO](../../firmware/runtime-lab/epic.md) | Exercise simultaneous sources, clear order, mux shadow, stuck lines and bounded service | Host model and ELF checked | TX isolation passed; D2 and simultaneous requests pending |
-| 04 | [Foreground scheduler](../../firmware/runtime-lab/foreground.md) | Test input silence, deferrals, budget enforcement, counter wrap and overload with synthetic work | Six host trials passed | Pending |
+| 04 | [Foreground scheduler](../../firmware/runtime-lab/foreground.md) | Test input silence, deferrals, budget enforcement, counter wrap and overload with synthetic work | Six host trials passed | [Load and placement measured](../../firmware/runtime-lab/load.md); admission pending |
 | 05 | [Serial transport](../../firmware/runtime-lab/serial.md) and [receiver boundary](receiver-options.md) | Stress USART interrupts at receiver rates, compare DMA, reject stale or corrupt frames | Host timing and frame checks passed; streaming pending | Receiver deferred |
-| 06 | IMU acquisition | Compare bounded SPI and DMA; verify mode faults, completion, timestamp origin and DRDY availability | Planned | Pending |
-| 07 | Sensor validation | Inject repeated, missing and late observations; verify freshness and recovery independently of link health | Planned | Pending |
+| 06 | [IMU acquisition](../../firmware/runtime-lab/acquisition.md) | Compare bounded SPI and DMA; verify mode faults, completion, timestamp origin and DRDY availability | SPI and MPU tests passed | Polling measured; DMA and DRDY pending |
+| 07 | Sensor validation | Inject repeated, missing and late observations; verify freshness and recovery independently of link health | Status and transfer faults tested on host | Ready counts recorded; recovery pending |
 | 08 | Estimation | Compare delay, noise, precision, memory and runtime using replay and independent references | Planned | Pending |
 | 09 | Control and allocation | Check units, reset, saturation feedback, sample interval and virtual output constraints | Planned | Virtual first |
 | 10 | Supervision and reset | Test simultaneous faults, inhibit, reauthorization and retained peripheral state through WDT reset with passive loads | Planned | Pending |
@@ -48,10 +67,10 @@ a separate review of boot, reset, expiry and pin ownership.
 truncation, corruption, discontinuities and recovery. Confirm that the receiver
 cannot renew a command from a stale or partial frame.
 
-**Next bench work:** verify the D2 route with a known pulse source and
-independently count edges. Exercise simultaneous requests and repeat
-timing measurements under bounded synthetic load. Keep cold starts
-separate from USB serial resets.
+**Next bench work:** compare the same 16-byte burst with paired RX/TX DMA,
+including setup, arbitration, abort and final bus idle. Independently
+verify D2 with a known pulse source before connecting DRDY. Keep cold
+starts separate from USB serial resets.
 
 For each trial state the question before executing it. Record source revision,
 configuration, clock, instrumentation overhead, workload, sample count,

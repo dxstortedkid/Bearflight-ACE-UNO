@@ -66,7 +66,9 @@ one extra 60 µs interval per B job. Completion of B also moves to the next
 period. Measure end-to-end age before applying this to a real operation.
 Only split work with a valid intermediate state and a bounded resume cost.
 
-The model does not exercise CPU instructions at a measured rate, buses,
+The [separate MIK32 load experiment](load.md) measures foreground progress
+without running the admission policy. The model does not exercise CPU
+instructions at a measured rate, buses,
 real interrupt durations or simultaneous publication. The two job sizes,
 phase and interference are assumptions. No target frequency or flight
 timeout is selected by this experiment. Keep these functions host-only

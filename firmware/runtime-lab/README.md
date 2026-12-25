@@ -10,9 +10,15 @@ of productive interrupts. A second question is whether the application can
 replace the weak SDK trap entry while preserving stack alignment and keeping
 the complete active handler in SRAM.
 
-This standalone experiment uses SCR1, the clock registers and USART0 TX.
-It contains no actuator driver, receiver, SPI transaction or persistent write.
+The two default builds use SCR1, the clock registers and USART0 TX.
+They contain no actuator driver, receiver, SPI transaction or persistent write.
 Use USB power only. Keep the receiver, ESCs and propulsion supply disconnected.
+
+Optional experiments:
+
+- [Fixed computation and SPIFI versus SRAM](load.md) runs without sensors.
+- [SPI and MPU6500 acquisition](acquisition.md) requires the D4/D8 GY-91 harness.
+  Start with `mpu-probe`. Only the acquisition profiles configure the sensor.
 
 ## Reproduction
 
