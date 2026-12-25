@@ -3,11 +3,21 @@
 """Capture or verify consecutive runs of the SCR1 lab images."""
 
 import argparse
+from functools import lru_cache
 from pathlib import Path
 from statistics import median
 
 COMMON = "source hz trial periods irq early dispatch irq_late_us dispatch_late_us body_cycles span_cycles timeout"
 EXTERNAL = "ext peak empty both tx edges no_latch isolated stopped ext_cycles"
+LOAD = "iterations state work_cycles finish_us late"
+
+
+@lru_cache(maxsize=6)
+def workload_state(count):
+    x = 1
+    for _ in range(count):
+        x = ((x ^ (x >> 13)) * 1664525 + 1013904223) & 0xffffffff
+    return x
 
 
 def capture(port, path, groups, jitter):
@@ -30,6 +40,9 @@ def records(path, env, groups):
     keys = set(COMMON.split())
     if epic:
         keys.update(EXTERNAL.split())
+    if env.startswith("load-"):
+        prefix = "LOAD"
+        keys.update(LOAD.split())
     hz = int(env.split("-")[1])
     lines = path.read_bytes().split(b"\r\n")
     count = (2 if jitter else 3) * groups
@@ -75,6 +88,14 @@ def report(env, rows, intervals):
             tx = (0, 1, 3)[trial]
             expected.update(ext=tx, peak=tx, tx=tx, empty=0, both=0, edges=0, no_latch=0,
                             isolated=2 if trial == 2 else 0, stopped=0)
+        elif env.startswith("load-"):
+            iterations = (0, 512, 1536)[trial]
+            if row["dispatch"] > n:
+                raise ValueError("dispatch count exceeds window size")
+            expected.update(iterations=iterations, state=workload_state(row["dispatch"] * iterations),
+                            late=0)
+            if row["finish_us"] >= 1000000 // row["hz"]:
+                failed.append(f"window {i + 1} exceeded the period")
         else:
             expected["irq"] -= 2 if trial == 2 else 0
             expected["dispatch"] -= 2 if trial else 0
@@ -100,7 +121,10 @@ def report(env, rows, intervals):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("env", choices=["scr1-500", "scr1-1000", "epic-500", "jitter-500", "jitter-1000"])
+    profiles = ["scr1", "jitter", "load"]
+    parser.add_argument("env", choices=["epic-500"] + [
+        f"{profile}-{hz}" for profile in profiles for hz in (500, 1000)
+    ])
     parser.add_argument("log", type=Path)
     parser.add_argument("--capture", metavar="PORT", help="open serial port; may reset the board")
     parser.add_argument("--groups", type=int, default=10)

@@ -30,6 +30,9 @@ typedef enum
 #if LAB_EPIC
     UART_ONCE,
     UART_HELD
+#elif LAB_WORK
+    MEDIUM,
+    HEAVY
 #else
     BUSY_FOREGROUND,
     MASKED_TIMER
@@ -203,8 +206,15 @@ static void field(const char *name, uint32_t value)
     text(p);
 }
 
+#if LAB_WORK
+#include "work.h"
+#endif
+
 static void run_window(Trial trial)
 {
+#if LAB_WORK
+    work_start(trial);
+#endif
     HAL_SCR1_Timer_Reset();
     __HAL_SCR1_TIMER_SET_DIVIDER(CYCLES_PER_US - 1U);
     __HAL_SCR1_TIMER_SET_TIME(START_US);
@@ -217,6 +227,8 @@ static void run_window(Trial trial)
 #if LAB_EPIC
     external_start(trial);
     const uint32_t interrupts = MIE_MTIE | MIE_MEIE;
+#elif LAB_WORK
+    const uint32_t interrupts = MIE_MTIE;
 #else
     bool injected = false;
     const uint32_t interrupts = MIE_MTIE;
@@ -243,6 +255,8 @@ static void run_window(Trial trial)
         disable_irq();
         lab_progress(&external);
         enable_irq();
+#elif LAB_WORK
+        work_step(target);
 #else
         if (trial != BASELINE && !injected && seen >= LAB_HZ - 1U)
         {
@@ -275,6 +289,8 @@ static void run_window(Trial trial)
     field(" isolated=", LAB_SOURCES & ~external.enabled);
     field(" stopped=", external_stopped);
     field(" ext_cycles=", max_external_cycles);
+#elif LAB_WORK
+    work_report();
 #else
     field("SCR1 source=", elbear_clock_read().source);
 #endif
@@ -319,6 +335,9 @@ int main(void)
 #if LAB_EPIC
         run_window(UART_ONCE);
         run_window(UART_HELD);
+#elif LAB_WORK
+        run_window(MEDIUM);
+        run_window(HEAVY);
 #elif !LAB_JITTER
         run_window(BUSY_FOREGROUND);
         run_window(MASKED_TIMER);
