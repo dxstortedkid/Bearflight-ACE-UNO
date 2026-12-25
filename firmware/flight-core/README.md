@@ -2,6 +2,9 @@
 
 dxstortedkid · GPL-3.0-only · Elbear ACE UNO rev. 1.1.0 · USB bench only
 
+Follow the [first-flight roadmap](../../docs/development/flight-roadmap.md)
+for the active task, required measurements and flight qualification.
+
 The default `core` image starts the SCR1 timer, configures the MPU6500,
 reads the accelerometer and gyro, and reports sensor health while the
 loop runs. It has no arming path, motor driver, receiver, persistent writes

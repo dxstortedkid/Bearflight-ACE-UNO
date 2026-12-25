@@ -14,13 +14,15 @@ UAV firmware for the **Elbear ACE UNO v1.1.0 (8 MB)** development board, powered
 
 ## Explore the project
 
+**[First-flight roadmap and current checkpoint](docs/development/flight-roadmap.md)** — follow this plan for `feature/irq-superloop`. The goal is repeatable pilot-controlled flight on one Quad X aircraft.
+
 **Interrupt-driven development:** [Flight Core](firmware/flight-core/) runs continuous IMU acquisition, gyro filtering, recovery and USB status on the Elbear bench. Its [cooperative scheduler](firmware/flight-core/runtime.md) runs [system supervision](firmware/flight-core/safety.md) on every dispatch. Receiver and actuator outputs remain disabled. See the [superloop roadmap](docs/development/irq-roadmap.md) and [MIK32 design study](docs/development/irq-study.md).
 
 Choose [periodic or interactive diagnostics](firmware/flight-core/README.md#modules-and-build-variants) at build time. The [USB console](firmware/flight-core/console.md) exposes timing, IMU, fault and resource queries in `core-cli`.
 
 The opt-in [`core-config` profile](firmware/flight-core/configuration.md) stages IMU mounting rotation and gyro smoothing settings and verifies confirmed EEPROM saves. Check the Elbear memory allocation before use.
 
-**Firmware development:** see the [architecture roadmap](docs/development/architecture.md) and [receiver-free bench results](firmware/main/README.md#timing-profile). The refactored application has passed initial disarmed checks on the board. Flight validation is pending.
+**Earlier application (`refactor/app`):** see the [architecture record](docs/development/architecture.md) and [receiver-free bench results](firmware/main/README.md#timing-profile). The refactored application has passed initial disarmed checks on the board. Flight validation is pending.
 
 **Research:** [Experimental studies and numerical verification](docs/research.md) covers component tests, inertial calibration, sensor fusion, pressure drift, filtering and the rate controller.
 

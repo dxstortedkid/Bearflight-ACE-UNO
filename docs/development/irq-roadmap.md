@@ -2,6 +2,10 @@
 
 dxstortedkid · GPL-3.0-only · `feature/irq-superloop`
 
+**Current delivery order:** [First-flight roadmap](flight-roadmap.md).
+This document tracks technical evidence and open experiments. Its row
+numbers are independent of the first-flight stages.
+
 ## Scope
 
 Design a bare-metal C11 runtime for Elbear ACE UNO rev. 1.1.0 from the
@@ -65,17 +69,9 @@ a separate review of boot, reset, expiry and pin ownership.
 
 ## Experiment record
 
-**Next firmware work:** build an incremental gyro bias calibration service
-with stationary-window checks, explicit units and invalidation on sensor
-recovery. Define the sensor-frame calibration order before the configured
-mounting transform. Keep the [maintenance image](../../firmware/flight-core/configuration.md)
-separate from read-only diagnostic profiles.
-Before connecting virtual outputs, test
-command generation changes and expiry at the publication boundary.
-Keep receiver hardware and physical actuator interfaces disabled.
-Recheck the continuous 1 kHz budget on the board after integration.
-Filter comparison and tuning can follow once the runtime interfaces settle.
-Receiver work still requires a bounded streaming parser and discontinuity tests.
+Use the [current checkpoint](flight-roadmap.md#current-checkpoint) to
+choose the next experiment. Recheck the continuous 1 kHz budget on the
+board after integration.
 The present GY-91 harness assumes no access to INT. If a future module
 exposes it, independently verify [D2](../../firmware/runtime-lab/acquisition.md#drdy-route-to-verify)
 with a known pulse source before connecting DRDY. Keep cold starts separate
