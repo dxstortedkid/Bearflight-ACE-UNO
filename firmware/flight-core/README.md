@@ -7,6 +7,35 @@ reads the accelerometer and gyro, and reports sensor health while the
 loop runs. It has no arming path, motor driver, receiver, persistent writes
 or keyboard commands. Keep ESCs, propulsion power and the receiver disconnected.
 
+For interactive USB diagnostics select [`core-cli`](console.md). It
+accepts eight read-only queries. The default profile and its fixtures
+continue to stream records without a command parser.
+
+## Modules and build variants
+
+| Responsibility | Change here | Current boundary |
+| --- | --- | --- |
+| Wiring, clock and bus | [Board startup](src/board/elbear_core.h), [GY-91 binding](../shared/elbear_gy91.h) | Elbear rev. 1.1.0, SPI1 and USART0 |
+| Timing and interrupts | [SCR1 trap](src/platform/timer.c), [USART0 service](src/platform/uart_irq.h) | One non-nested handler, one optional external source |
+| Task admission | [Scheduler](src/runtime/scheduler.c) | Static table, callbacks and time budgets |
+| Sensor input | [IMU service](src/sensors/imu.c), [MPU protocol](../shared/mpu6500.h) | `ImuPort` injects bus and time operations; setup and samples target MPU6500 |
+| Supervision | [Safety](src/safety/supervisor.c) | Explicit inputs, state transitions and separate permission check |
+| Diagnostics | [Periodic report](src/diagnostics/status.h), [console](src/diagnostics/cli.c) | Both reuse the same incremental transmitter |
+| Composition | [Application](src/main.c), [build profiles](platformio.ini) | Statically selected services, mandatory order and fixtures |
+
+| USB mode | Normal | IMU fault injection | Background contention |
+| --- | --- | --- | --- |
+| Periodic TX | `core` | `core-fault` | `core-load` |
+| Interactive RX/TX | `core-cli` | `core-cli-fault` | `core-cli-load` |
+
+These are six builds for one hardware configuration. A new background
+service needs a slot in [Runtime](src/app.h), a bounded callback and a
+period or event request in the application. Mandatory work also requires
+an explicit position and review of the progress checks. Remeasure timing
+after either change. A second external interrupt source requires shared
+EPIC dispatch and source-specific isolation. A different IMU requires
+protocol and service changes. No runtime hardware selection is provided.
+
 ## Operation
 
 - The [timer ISR](src/platform/timer.c) advances an absolute 1 ms deadline in SRAM.
@@ -45,7 +74,8 @@ concerns the USART1 synchronous clock.
 
 ### Reading status
 
-Every 500 releases a [snapshot](src/diagnostics/status.h) becomes due.
+In periodic profiles a [snapshot](src/diagnostics/status.h) becomes due
+every 500 releases.
 It sends up to one byte per dispatch while TXE is set. If an earlier
 report is still pending, the new snapshot is dropped. Use `tick` as the
 snapshot time; receiving the last byte takes hundreds of milliseconds.
@@ -67,7 +97,7 @@ snapshot time; receiving the last byte takes hundreds of milliseconds.
 | `dt`, `a{x,y,z}`, `g{x,y,z}`, `f{x,y,z}` | Last accepted interval in µs, signed acceleration, gyro and filtered gyro in raw sensor counts; filtered values truncate toward zero |
 
 Use the validity flag even when all axes read zero. Counts are uncalibrated
-in sensor coordinates. Only the diagnostic report is available over USB.
+in sensor coordinates.
 
 ## Reproduction
 
