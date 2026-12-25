@@ -7,6 +7,7 @@
 #include "deadline.h"
 #include "elbear.h"
 #include "elbear_clock.h"
+#include "mik32_cycles.h"
 #include "mik32_hal_scr1_timer.h"
 #include "mik32_hal_usart.h"
 #if LAB_EPIC
@@ -49,13 +50,6 @@ static struct
 {
     uint32_t releases, early, max_late_us, max_body_cycles;
 } irq;
-
-static inline __attribute__((always_inline)) uint32_t cycles(void)
-{
-    uint32_t value;
-    __asm__ volatile("csrr %0, mcycle" : "=r"(value)::"memory");
-    return value;
-}
 
 static inline void disable_irq(void)
 {
@@ -206,6 +200,10 @@ static void field(const char *name, uint32_t value)
     text(p);
 }
 
+#if LAB_PROBE || LAB_IMU
+#include "elbear_gy91.h"
+#include "mpu6500.h"
+#endif
 #if LAB_WORK
 #include "work.h"
 #endif
@@ -326,6 +324,37 @@ int main(void)
         clock.apb_m_div != 1)
         return 1;
     console_init();
+#if LAB_IMU
+    gy91_bus_init();
+    gy91_wait_us(120000);
+    uint8_t identity = 0;
+    uint32_t fault = mpu_configure(gy91_exchange, gy91_wait_us, 1000U / LAB_ODR - 1U, &identity);
+    while (fault)
+    {
+        field("FAULT id=", identity);
+        field(" error=", fault);
+        text("\r\n");
+        gy91_wait_us(500000);
+    }
+#endif
+#if LAB_PROBE
+    gy91_bus_init();
+    gy91_wait_us(120000);
+    for (;;)
+    {
+        uint8_t identity = 0;
+        uint32_t start = cycles();
+        uint32_t error = mpu_probe(gy91_exchange, &identity);
+        uint32_t elapsed = cycles() - start;
+        field("PROBE id=", identity);
+        field(" error=", error);
+        field(" cycles=", elapsed);
+        text("\r\n");
+        gy91_wait_us(500000);
+        if (error)
+            gy91_bus_init();
+    }
+#endif
 #if LAB_EPIC
     external_init();
 #endif

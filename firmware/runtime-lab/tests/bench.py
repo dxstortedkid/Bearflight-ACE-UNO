@@ -10,6 +10,7 @@ from statistics import median
 COMMON = "source hz trial periods irq early dispatch irq_late_us dispatch_late_us body_cycles span_cycles timeout"
 EXTERNAL = "ext peak empty both tx edges no_latch isolated stopped ext_cycles"
 LOAD = "iterations state work_cycles finish_us late"
+IMU = "odr error transfers ready sample_cycles gap_cycles ax ay az gx gy gz"
 
 
 @lru_cache(maxsize=6)
@@ -31,6 +32,8 @@ def capture(port, path, groups, jitter):
             log.flush()
             if not line.endswith(b"\r\n"):
                 raise ValueError(f"timeout or incomplete record: {line!r}")
+            if line.startswith(b"FAULT "):
+                raise ValueError(f"device setup failed: {line!r}")
 
 
 def records(path, env, groups):
@@ -43,6 +46,12 @@ def records(path, env, groups):
     if env.startswith("load-"):
         prefix = "LOAD"
         keys.update(LOAD.split())
+    if env.startswith(("ram-", "flash-")):
+        prefix = "PLACE"
+        keys.update(LOAD.split() + ["addr", "ctrl", "climit"])
+    if env.startswith(("imu-", "oversample-")):
+        prefix = "IMU"
+        keys.update(LOAD.split() + IMU.split())
     hz = int(env.split("-")[1])
     lines = path.read_bytes().split(b"\r\n")
     count = (2 if jitter else 3) * groups
@@ -88,8 +97,19 @@ def report(env, rows, intervals):
             tx = (0, 1, 3)[trial]
             expected.update(ext=tx, peak=tx, tx=tx, empty=0, both=0, edges=0, no_latch=0,
                             isolated=2 if trial == 2 else 0, stopped=0)
-        elif env.startswith("load-"):
+        elif "iterations" in row:
+            if "addr" in row:
+                base, size = (0x02000000, 16384) if env.startswith("ram-") else (0x80000000, 8388608)
+                if not base <= row["addr"] < base + size:
+                    failed.append(f"window {i + 1} unexpected function placement")
             iterations = (0, 512, 1536)[trial]
+            if "odr" in row:
+                iterations = 256 * trial
+                expected.update(odr=1000 if env == "imu-1000" else 500, error=0, transfers=n)
+                if not 0 < row["ready"] <= row["transfers"]:
+                    failed.append(f"window {i + 1} invalid ready count")
+                if any(row[k] > 65535 for k in ("ax", "ay", "az", "gx", "gy", "gz")):
+                    failed.append(f"window {i + 1} invalid axis encoding")
             if row["dispatch"] > n:
                 raise ValueError("dispatch count exceeds window size")
             expected.update(iterations=iterations, state=workload_state(row["dispatch"] * iterations),
@@ -121,8 +141,8 @@ def report(env, rows, intervals):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    profiles = ["scr1", "jitter", "load"]
-    parser.add_argument("env", choices=["epic-500"] + [
+    profiles = ["scr1", "jitter", "load", "imu"]
+    parser.add_argument("env", choices=["epic-500", "ram-1000", "flash-1000", "oversample-1000"] + [
         f"{profile}-{hz}" for profile in profiles for hz in (500, 1000)
     ])
     parser.add_argument("log", type=Path)

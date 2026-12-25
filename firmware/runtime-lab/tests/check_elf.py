@@ -51,8 +51,20 @@ def check(elf):
     assert saves and sorted(saves) == sorted(restores)
     print(f"{elf.parent.name}: entry={entry:#x} ISR={handler:#x} frame={frame} B "
           f"saved={len(saves)} ram_text={end-base} B static={symbols['_end']-base} B")
+    if "integer_step" in symbols:
+        address = symbols["integer_step"]
+        if elf.parent.name == "ram-1000":
+            assert base <= address < end
+        else:
+            assert 0x80000000 <= address < 0x80800000
+        code = run("objdump", "-d", "--disassemble=integer_step")
+        return re.findall(r"^\s*[0-9a-f]+:\s+([0-9a-f]+)\s+", code, re.M)
 
 
 if __name__ == "__main__":
+    kernels = {}
     for env in sys.argv[1:] or ("scr1-500", "scr1-1000"):
-        check(Path(f".pio/build/{env}/firmware.elf"))
+        kernels[env] = check(Path(f".pio/build/{env}/firmware.elf"))
+    if {"flash-1000", "ram-1000"} <= kernels.keys():
+        assert kernels["ram-1000"] and kernels["ram-1000"] == kernels["flash-1000"]
+        print("PASS: matching SPIFI and SRAM instruction encodings")
