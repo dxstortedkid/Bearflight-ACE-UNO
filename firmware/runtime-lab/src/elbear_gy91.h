@@ -53,14 +53,23 @@ static inline void gy91_release(void)
     ELBEAR_D4_PORT->SET = ELBEAR_D4_PIN;
 }
 
-static inline uint32_t gy91_exchange(uint8_t *bytes, unsigned count)
+/* Preserve the measured polling path in the DMA comparison images. */
+#if LAB_DMA
+__attribute__((always_inline))
+#endif
+static inline uint32_t gy91_exchange_budget(uint8_t *bytes, unsigned count, uint32_t budget)
 {
     gy91_select();
-    uint32_t error = mik32_spi_exchange(SPI_1, bytes, count, cycles, 32U * 400U);
+    uint32_t error = mik32_spi_exchange(SPI_1, bytes, count, cycles, budget);
     if (error)
         SPI_1->ENABLE = 0;
     gy91_release();
     return error;
+}
+
+static inline uint32_t gy91_exchange(uint8_t *bytes, unsigned count)
+{
+    return gy91_exchange_budget(bytes, count, 32U * 400U);
 }
 
 #if LAB_DMA

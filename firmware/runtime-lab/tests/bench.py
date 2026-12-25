@@ -12,6 +12,8 @@ EXTERNAL = "ext peak empty both tx edges no_latch isolated stopped ext_cycles"
 LOAD = "iterations state work_cycles finish_us late"
 IMU = "odr error transfers ready sample_cycles gap_cycles ax ay az gx gy gz"
 DMA = "setup wait busy copies abort active id"
+FRESH = ("odr error checks reads ready masked seeds steps repeats late expires expired_at "
+         "cuts probes live age_us dt_min dt_max gap_min gap_max delay_us finish_us overruns signature")
 
 
 @lru_cache(maxsize=6)
@@ -58,6 +60,9 @@ def records(path, env, groups):
         keys.update(LOAD.split() + IMU.split() + DMA.split())
         if env == "contend-1000":
             keys.update(("concurrent", "sample_sum", "work_sum"))
+    if env.startswith("fresh-"):
+        prefix = "FRESH"
+        keys.update(FRESH.split())
     hz = int(env.split("-")[1])
     lines = path.read_bytes().split(b"\r\n")
     count = (2 if jitter else 3) * groups
@@ -103,6 +108,26 @@ def report(env, rows, intervals):
             tx = (0, 1, 3)[trial]
             expected.update(ext=tx, peak=tx, tx=tx, empty=0, both=0, edges=0, no_latch=0,
                             isolated=2 if trial == 2 else 0, stopped=0)
+        elif "steps" in row:
+            quiet, recovery = int(trial == 1), int(trial == 2)
+            period = 1000000 // row["hz"]
+            expected.update(odr=1000, error=0, checks=n, reads=n - 2 * recovery,
+                            seeds=1 + quiet + recovery, repeats=recovery, late=recovery,
+                            expires=quiet, cuts=recovery, probes=recovery, live=1, overruns=0)
+            expected["steps"] = row["ready"] - row["masked"] - expected["seeds"] - recovery
+            if not (0 < row["steps"] < row["ready"] <= row["reads"]):
+                failed.append(f"window {i + 1} invalid observation counts")
+            if quiet:
+                if not (0 < row["masked"] <= 8000 // period and
+                        3000 <= row["expired_at"] < 3000 + period and
+                        row["expired_at"] == row["age_us"]):
+                    failed.append(f"window {i + 1} invalid silence response")
+            else:
+                expected.update(masked=0, expired_at=0)
+            if not (0 < row["dt_min"] <= row["dt_max"] < 3000 and
+                    0 < row["gap_min"] <= row["gap_max"] and
+                    row["delay_us"] <= row["finish_us"] < period):
+                failed.append(f"window {i + 1} invalid update timing")
         elif "iterations" in row:
             if "addr" in row:
                 base, size = (0x02000000, 16384) if env.startswith("ram-") else (0x80000000, 8388608)
@@ -178,7 +203,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     profiles = ["scr1", "jitter", "load", "imu"]
     extra = ["epic-500", "ram-1000", "flash-1000", "oversample-1000", "dma-1000", "contend-1000"]
-    parser.add_argument("env", choices=extra + [
+    parser.add_argument("env", choices=extra + ["fresh-1000", "fresh-2000"] + [
         f"{profile}-{hz}" for profile in profiles for hz in (500, 1000)
     ])
     parser.add_argument("log", type=Path)

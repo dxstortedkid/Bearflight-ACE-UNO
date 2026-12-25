@@ -15,7 +15,11 @@
 #include "epic_lab.h"
 #endif
 
-_Static_assert(LAB_HZ == 500 || LAB_HZ == 1000, "Unsupported experiment rate");
+#ifndef LAB_FRESH
+#define LAB_FRESH 0
+#endif
+_Static_assert(LAB_HZ == 500 || LAB_HZ == 1000 || (LAB_HZ == 2000 && LAB_FRESH),
+               "Unsupported experiment rate");
 enum
 {
     PERIOD_US = 1000000U / LAB_HZ,
@@ -31,6 +35,9 @@ typedef enum
 #if LAB_EPIC
     UART_ONCE,
     UART_HELD
+#elif LAB_FRESH
+    SILENCE,
+    RECOVERY
 #elif LAB_WORK
     MEDIUM,
     HEAVY
@@ -207,9 +214,15 @@ static void field(const char *name, uint32_t value)
 #if LAB_WORK
 #include "work.h"
 #endif
+#if LAB_FRESH
+#include "fresh_lab.h"
+#endif
 
 static void run_window(Trial trial)
 {
+#if LAB_FRESH
+    fresh_start();
+#endif
 #if LAB_WORK
     work_start(trial);
 #endif
@@ -228,7 +241,7 @@ static void run_window(Trial trial)
 #if LAB_EPIC
     external_start(trial);
     const uint32_t interrupts = MIE_MTIE | MIE_MEIE;
-#elif LAB_WORK
+#elif LAB_WORK || LAB_FRESH
     const uint32_t interrupts = MIE_MTIE;
 #else
     bool injected = false;
@@ -256,6 +269,8 @@ static void run_window(Trial trial)
         disable_irq();
         lab_progress(&external);
         enable_irq();
+#elif LAB_FRESH
+        fresh_step(trial, seen, target);
 #elif LAB_WORK
         work_step(target);
 #else
@@ -290,6 +305,8 @@ static void run_window(Trial trial)
     field(" isolated=", LAB_SOURCES & ~external.enabled);
     field(" stopped=", external_stopped);
     field(" ext_cycles=", max_external_cycles);
+#elif LAB_FRESH
+    fresh_report();
 #elif LAB_WORK
     work_report();
 #else
@@ -370,6 +387,9 @@ int main(void)
 #if LAB_EPIC
         run_window(UART_ONCE);
         run_window(UART_HELD);
+#elif LAB_FRESH
+        run_window(SILENCE);
+        run_window(RECOVERY);
 #elif LAB_WORK
         run_window(MEDIUM);
         run_window(HEAVY);
