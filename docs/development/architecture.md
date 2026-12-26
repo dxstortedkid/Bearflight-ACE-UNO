@@ -2,7 +2,7 @@
 
 ## Resume here
 
-The [development branch](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/refactor/app/firmware/main) contains the application refactor. The [v4.6 tag](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/v4.6/firmware/main) preserves the flight-tested original. The refactor has a receiver-free bench baseline only.
+The [Refactor Superloop branch](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/refactor-superloop/firmware/main) contains the application refactor. The [v4.6 tag](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/v4.6/firmware/main) preserves the flight-tested original. The refactor has a receiver-free bench baseline only.
 
 **Next host task:** inject one through ten rejected gyro updates at different command phases. Compare holding the old rate with freezing I and reseeding D at recovery. Check concurrent RC loss and the tenth-error FSM transition. Keep controller candidates on the host pending MCU timing and independent physical validation.
 
@@ -53,7 +53,7 @@ cc -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/fsm.c src/fsm.c src/rc.c -
 /tmp/bearflight-fsm
 ```
 
-For ongoing work, use `git switch refactor/app` in the original checkout. See the [application guide at the checkpoint](https://github.com/dxstortedkid/Bearflight-ACE-UNO/blob/f737f17/firmware/main/README.md) for build modes, states and telemetry fields.
+For ongoing work, use `git switch refactor-superloop` in a clean checkout. See the [application guide at the checkpoint](https://github.com/dxstortedkid/Bearflight-ACE-UNO/blob/f737f17/firmware/main/README.md) for build modes, states and telemetry fields.
 
 ## Boundaries to preserve
 
