@@ -21,3 +21,4 @@ build/
 *.bin
 /firmware/main/recordings/
 /firmware/main/*.log
+/firmware/main/include/accel_profile_local.h

@@ -1,43 +1,24 @@
-<p align="center">
-  <img src="docs/assets/BearFlightAceUnoLogo.jpg" width="500" alt="Bearflight ACE UNO">
-</p>
+# Bearflight ACE UNO · Refactor Superloop
 
-<h1 align="center">Bearflight ACE UNO</h1>
+This branch preserves the 500 Hz application for the Elbear ACE UNO.
+For current development open [Flight Core](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/flight-core).
 
-<p align="center">
-  <img src="https://img.shields.io/badge/MCU-MIK32_Amur-orange" alt="MCU: MIK32 Amur">
-  <img src="https://img.shields.io/badge/Architecture-RISC--V-blue" alt="Architecture: RISC-V">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-green" alt="License: GPLv3"></a>
-</p>
+Start at [main.c](firmware/main/src/main.c). Build from the repository root:
 
-UAV firmware for the **Elbear ACE UNO v1.1.0 (8 MB)** development board, powered by the **MIK32 Amur (К1948ВК018)** 32-bit RISC-V microcontroller.
+```sh
+pio run -d firmware/main -e mik32v2
+```
 
-## Explore the project
+Keep ESCs, the propulsion supply and the receiver disconnected. This
+generation can initialize physical outputs. Building does not flash the
+board. The uploader is installed separately.
 
-**Firmware development:** see the [architecture roadmap](docs/development/architecture.md) and [receiver-free bench results](firmware/main/README.md#timing-profile). The refactored application has passed initial disarmed checks on the board. Flight validation is pending.
+The default profile uses a receiver stub. `mik32v2-calibrated`,
+`mik32v2-vertical` and `mik32v2-record` require a local
+`firmware/main/include/accel_profile_local.h` defining
+`BEARFLIGHT_ACCEL_PROFILE` as a brace initializer for the
+[accelerometer profile](firmware/main/include/accel.h) from your own sensor.
+These profiles intentionally fail to build when the header is absent.
+Never commit the header or reuse another sensor's calibration.
 
-**Research:** [Experimental studies and numerical verification](docs/research.md) covers component tests, inertial calibration, sensor fusion, pressure drift, filtering and the rate controller.
-
-**Architecture:** [MIK32 execution and timing](docs/development/mik32-execution.md) traces a control tick through the compiled firmware. The [closed-loop study](firmware/main/rate_control.md) evaluates simulated actuator limits and missing sensor updates.
-
-Follow the [environment setup guide](docs/development/environment.md) to build [Blink](libraries/elbear-ace-uno-bsp/examples/blink/) and check the onboard LED. See [Contributing](CONTRIBUTING.md) for coding and build conventions.
-
-| Section | Contents |
-| --- | --- |
-| [Main firmware](firmware/main/) | Main application source and its guide |
-| [Component tests](firmware/component-tests/) | Standalone test projects, each with its own guide |
-| [Elbear ACE UNO BSP](libraries/elbear-ace-uno-bsp/) | PlatformIO board profile and GPIO aliases for the official MIK32 SDK |
-| [Tools](tools/) | Companion utilities and usage notes |
-| [Documentation](docs/) | Board information, project history and shared references |
-
-## Releases
-
-The [v4.6 source snapshot](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/v4.6/firmware/main) preserves the firmware flown by [@dxstortedkid](https://github.com/dxstortedkid) before refactoring.
-
-For published versions, see [GitHub Releases](https://github.com/dxstortedkid/Bearflight-ACE-UNO/releases). The `main` branch is historical. See [Flight Core](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/flight-core) for active development and the generation map.
-
-## License
-
-Bearflight ACE UNO is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`).
-
-Maintained by [@dxstortedkid](https://github.com/dxstortedkid).
+dxstortedkid · [GPL-3.0-only](LICENSE)
