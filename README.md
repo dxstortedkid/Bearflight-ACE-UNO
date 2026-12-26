@@ -34,7 +34,7 @@ controlled Quad X flights after separate power-ups with the same firmware and se
 | What comes next? | [Estimate gyro offset while stationary and reject motion](docs/development/flight-roadmap.md#current-checkpoint). If calibration includes movement, the gyro can report a turn even at rest. |
 | Can it fly? | **No.** Receiver and motor outputs are disabled. [Control, shutdown and flight checks](docs/development/flight-roadmap.md#delivery-order) remain open. |
 
-[Architecture and data flow](ARCHITECTURE.md) · [Build profiles](firmware/flight-core/README.md#modules-and-build-variants) · [Open risks](docs/plans/README.md) · [Documentation index](docs/README.md)
+[Architecture atlas](ARCHITECTURE.md#architecture-atlas) · [Build profiles](firmware/flight-core/README.md#modules-and-build-variants) · [Open risks](docs/plans/README.md) · [Documentation index](docs/README.md)
 
 ## Explore the project
 

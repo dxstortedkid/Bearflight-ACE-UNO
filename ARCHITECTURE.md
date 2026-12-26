@@ -9,6 +9,20 @@ work every millisecond. The foreground checks the motion sensor and
 supervises each dispatch. You can observe the result over USB. There is
 no receiver or motor driver in this path.
 
+## Architecture atlas
+
+| Follow the system | What to look for |
+| --- | --- |
+| 1. [Power-up to first sample](docs/architecture/startup.md) | Where the SDK hands control to `main`, why SPI waits and when the gyro first becomes valid |
+| 2. [One 1 ms dispatch](docs/architecture/dispatch.md) | Timer interrupts, foreground budgets, deferred USB work and a decoded bench report |
+| 3. [IMU and fault recovery](docs/architecture/imu.md) | Bytes, timestamps, filter arithmetic, expired observations and latched faults |
+| 4. [Memory map](docs/architecture/memory.md) | SPIFI load addresses, SRAM placement, stack limits and EEPROM ownership |
+| 5. [Module dependencies](docs/architecture/modules.md) | Writers, readers, interrupt boundaries and retests |
+
+These pages describe the bench implementation at `110a18d`. For future
+work see the [design study](docs/architecture/irq-study.md) and
+[first-flight criteria](docs/development/flight-roadmap.md#delivery-order).
+
 ## Execution order
 
 ```mermaid

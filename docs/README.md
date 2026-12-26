@@ -14,7 +14,8 @@
 | I want to… | Start here |
 | --- | --- |
 | Resume development | [Current checkpoint](development/flight-roadmap.md#current-checkpoint) → [F1–F7 acceptance criteria](development/flight-roadmap.md#delivery-order) |
-| Follow a sensor reading | [Architecture](../ARCHITECTURE.md) → [modules and profiles](../firmware/flight-core/README.md#modules-and-build-variants) |
+| Follow a sensor reading | [Startup](architecture/startup.md) → [one dispatch](architecture/dispatch.md) → [IMU and recovery](architecture/imu.md) |
+| Inspect resources and ownership | [Memory map](architecture/memory.md) · [Module dependencies](architecture/modules.md) · [Profiles](../firmware/flight-core/README.md#modules-and-build-variants) |
 | Understand a design choice | [Decisions](decisions/README.md) → [MIK32 study](architecture/irq-study.md) · [receiver options](hardware/receiver-options.md) |
 | Check a result | [Evidence by revision](verification/README.md) · [Experiments by question](experiments/README.md) |
 | Build locally | [Development environment](development/environment.md) · [Flight Core reproduction](../firmware/flight-core/README.md#reproduction) · [API and graphs](../ARCHITECTURE.md#generated-reference) |

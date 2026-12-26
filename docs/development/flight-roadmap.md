@@ -10,7 +10,7 @@ the same image and settings. Record both flights and inspect the results.
 
 ## Current checkpoint
 
-[Execution and data flow](../../ARCHITECTURE.md) · [Results by tested revision](../verification/README.md) · [Design decisions](../decisions/README.md)
+[Architecture atlas](../../ARCHITECTURE.md#architecture-atlas) · [IMU validity and units](../architecture/imu.md) · [Results by tested revision](../verification/README.md) · [Design decisions](../decisions/README.md)
 
 | Item | Status |
 | --- | --- |
