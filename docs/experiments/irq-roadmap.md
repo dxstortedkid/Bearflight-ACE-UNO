@@ -1,15 +1,17 @@
-# Interrupt-driven superloop roadmap
+# IRQ experiments and technical milestones
+
+> **Runtime Lab and Flight Core · engineering record.** [Browse by question](README.md) · [Open risks](../plans/README.md)
 
 dxstortedkid · GPL-3.0-only · `flight-core`
 
-**Current delivery order:** [First-flight roadmap](flight-roadmap.md).
+**Current delivery order:** [First-flight roadmap](../development/flight-roadmap.md).
 This document tracks technical evidence and open experiments. Its row
 numbers are independent of the first-flight stages.
 
 ## Scope
 
 Design a bare-metal C11 runtime for Elbear ACE UNO rev. 1.1.0 from the
-[hardware and flight stack study](irq-study.md). Start with independent
+[hardware and flight stack study](../architecture/irq-study.md). Start with independent
 PlatformIO experiments. Share the board definitions and unmodified vendor SDK.
 Keep application code independent of `firmware/main`. No flight image, receiver,
 actuator output or storage writes are required for initial timing work.
@@ -29,7 +31,7 @@ the SCR1 specification for core behavior, the component manufacturer's
 specification for its interface, and the actual board schematic for pin
 routing, power, pull resistors and conflicts. The SDK supplies register
 definitions. Resolve discrepancies explicitly in the experiment record.
-See the [source index](irq-study.md#hardware-evidence).
+See the [source index](../architecture/irq-study.md#hardware-evidence).
 
 Keep the chip driver independent of connector names and sensor types.
 Keep the device protocol independent of the SPI instance. A board binding
@@ -46,12 +48,12 @@ tests and ELF inspection cannot establish physical timing or reset behavior.
 
 | ID | Deliverable and purpose | Evidence required to close | Software | Board |
 | --- | --- | --- | --- | --- |
-| 00 | [Source and hardware review](irq-study.md) | Compare two releases per stack; identify chip errata and board conflicts | Reviewed | N/A |
+| 00 | [Source and hardware review](../architecture/irq-study.md) | Compare two releases per stack; identify chip errata and board conflicts | Reviewed | N/A |
 | 01 | [SCR1 trap entry and clock](../../firmware/runtime-lab/) | Check linked entry, stack alignment, saved registers, `mret`, clock source and dividers | ELF checks passed | Serial reset, OSC32M and unit dividers observed |
 | 02 | [Absolute timer deadlines and foreground handoff](../../firmware/runtime-lab/bench.md) | Compare 500/1000 Hz, cross low-word wrap, account for skipped periods and late dispatches | Host checks passed | 60 windows matched predictions |
 | 03 | [EPIC and GPIO](../../firmware/runtime-lab/epic.md) | Exercise simultaneous sources, clear order, mux shadow, stuck lines and bounded service | Host model and ELF checked | TX isolation passed; D2 and simultaneous requests pending |
 | 04 | [Foreground scheduler](../../firmware/runtime-lab/foreground.md) | Test input silence, deferrals, budget enforcement, counter wrap and overload with synthetic work | Six model trials and 100,000 scheduler releases checked | [Continuous dispatch and TX deferral](../../firmware/flight-core/runtime.md) tested at 1 kHz |
-| 05 | [Serial transport](../../firmware/runtime-lab/serial.md) and [receiver boundary](receiver-options.md) | Stress USART interrupts at receiver rates, compare DMA, reject stale or corrupt frames | Host timing and frame checks passed; streaming pending | Receiver deferred |
+| 05 | [Serial transport](../../firmware/runtime-lab/serial.md) and [receiver boundary](../hardware/receiver-options.md) | Stress USART interrupts at receiver rates, compare DMA, reject stale or corrupt frames | Host timing and frame checks passed; streaming pending | Receiver deferred |
 | 05a | [USB diagnostics](../../firmware/flight-core/console.md) | Check read-only queries, damaged lines, queue overflow and supervision under load | Parser, queue and replay checks passed | USART0 at 115200 baud tested on three profiles |
 | 05b | [Target and settings](../../firmware/flight-core/configuration.md) | Check pin conflicts, staged edits, interlocks and recovery after partial writes | Two-slot model, rotation and configuration tests passed | Two verified saves and serial resets; physical power loss untested |
 | 06 | [IMU acquisition](../../firmware/runtime-lab/acquisition.md) | Compare bounded SPI and DMA; verify mode faults, completion, timestamp origin and DRDY availability | SPI, MPU and DMA tests passed | [Paired DMA, abort and SRAM contention measured](../../firmware/runtime-lab/dma.md); physical mode faults and DRDY pending |
@@ -69,7 +71,7 @@ a separate review of boot, reset, expiry and pin ownership.
 
 ## Experiment record
 
-Use the [current checkpoint](flight-roadmap.md#current-checkpoint) to
+Use the [current checkpoint](../development/flight-roadmap.md#current-checkpoint) to
 choose the next experiment. Recheck the continuous 1 kHz budget on the
 board after integration.
 The present GY-91 harness assumes no access to INT. If a future module

@@ -1,6 +1,8 @@
 # External interrupts: bounded service and source isolation
 
-dxstortedkid · GPL-3.0-only · [Roadmap stage 03](../../docs/development/irq-roadmap.md)
+> **Runtime Lab · isolated experiment.** [Experiment index](../../docs/experiments/README.md) · [Integrated Flight Core results](../../docs/verification/README.md)
+
+dxstortedkid · GPL-3.0-only · [Roadmap stage 03](../../docs/experiments/irq-roadmap.md)
 
 ## Question
 
@@ -14,7 +16,7 @@ local mask followed by a separate limit on total entries.
 The [dispatcher](src/epic_lab.h) takes one `RAW_STATUS` snapshot per entry
 and intersects it with the software mask of **owned, enabled** sources.
 On MIK32V2 the SDK checks raw status for both USART0 and GPIO. The timer
-uses a separate SCR1 cause. See [M, tables 71–79 and 101–102; E, §3.1](../../docs/development/irq-study.md#hardware-evidence).
+uses a separate SCR1 cause. See [M, tables 71–79 and 101–102; E, §3.1](../../docs/architecture/irq-study.md#hardware-evidence).
 
 1. D2 (P0.10) uses GPIO IRQ line 2, mux 1, rising edge and pull-down.
    The complete mux word is maintained in software because hardware readback

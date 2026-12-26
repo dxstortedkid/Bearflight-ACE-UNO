@@ -1,5 +1,7 @@
 # SCR1 and EPIC bench record, 2026-12-25
 
+> **Runtime Lab · isolated experiment.** [Experiment index](../../docs/experiments/README.md) · [Integrated Flight Core results](../../docs/verification/README.md)
+
 dxstortedkid · GPL-3.0-only · [Runtime lab](README.md)
 
 ## Setup

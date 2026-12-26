@@ -1,5 +1,7 @@
 # Bearflight Flight Core: cooperative runtime
 
+> **Flight Core · USB bench.** [Architecture](../../ARCHITECTURE.md) · [Evidence by revision](../../docs/verification/README.md) · [Open checks](../../docs/plans/README.md)
+
 dxstortedkid · GPL-3.0-only · Elbear ACE UNO rev. 1.1.0 · USB bench only
 
 Follow the [first-flight roadmap](../../docs/development/flight-roadmap.md)
@@ -76,7 +78,7 @@ protocol and service changes. No runtime hardware selection is provided.
   The maintenance profile can override the time constant and rotate both
   sensor vectors before filtering.
 
-The [hardware sources](../../docs/development/irq-study.md#hardware-evidence),
+The [hardware sources](../../docs/architecture/irq-study.md#hardware-evidence),
 [SPI wiring](../runtime-lab/acquisition.md) and [timing evidence](../runtime-lab/arithmetic.md)
 apply here. SPI1 uses D4 for MPU select, D8 held high for the BMP, and
 D10 as NSS input with pull-up per MIK32V2 Errata §7.2. No INT lead is

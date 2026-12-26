@@ -1,5 +1,7 @@
 # Foreground supervision and output inhibition
 
+> **Flight Core · USB bench.** [Architecture](../../ARCHITECTURE.md) · [Evidence by revision](../../docs/verification/README.md) · [Open checks](../../docs/plans/README.md)
+
 dxstortedkid · GPL-3.0-only · 2026-12-26 · [Flight Core](README.md)
 
 ## Scope
@@ -79,7 +81,7 @@ can still demonstrate progress. A status snapshot precedes completion, so
 an uninterrupted run reports `done=tick-1` modulo 2³².
 
 No interrupt services a watchdog. The firmware does not configure or feed
-the WDT. The [MIK32 technical description and errata](../../docs/development/irq-study.md#hardware-evidence)
+the WDT. The [MIK32 technical description and errata](../../docs/architecture/irq-study.md#hardware-evidence)
 (M p. 249, E §12.5.1) specify independent timing and reset of the core
 and watchdog itself. Peripheral outputs may persist across reset. Test
 reset behavior with passive loads and independent instrumentation before

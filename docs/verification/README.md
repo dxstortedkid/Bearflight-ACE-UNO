@@ -21,6 +21,10 @@ from dispatch timing. `362330a` records that trial; `5220ab7` is its firmware re
 
 ## Host checks and replay
 
+For isolated lab trials use the [experiment index](../experiments/README.md).
+The [Refactor Superloop recordings](../historical/research.md#recording-register)
+belong to the separate 500 Hz application.
+
 | Question | Procedure |
 | --- | --- |
 | Can the sensor service, scheduler and safety logic handle simulated inputs? | [C tests and ELF inspection](../../firmware/flight-core/README.md#reproduction) |

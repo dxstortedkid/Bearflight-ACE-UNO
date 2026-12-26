@@ -1,12 +1,14 @@
 # Foreground load and code placement on MIK32
 
-dxstortedkid · GPL-3.0-only · 2026-12-25 · [Stage 04](../../docs/development/irq-roadmap.md)
+> **Runtime Lab · isolated experiment.** [Experiment index](../../docs/experiments/README.md) · [Integrated Flight Core results](../../docs/verification/README.md)
+
+dxstortedkid · GPL-3.0-only · 2026-12-25 · [Stage 04](../../docs/experiments/irq-roadmap.md)
 
 ## Questions and method
 
 Can the timer meet its schedule while the foreground falls behind? Can a
 short, frequently repeated calculation recover the lost time by moving
-from SPIFI to SRAM? [M, pp. 193–194 and 200–203](../../docs/development/irq-study.md#hardware-evidence)
+from SPIFI to SRAM? [M, pp. 193–194 and 200–203](../../docs/architecture/irq-study.md#hardware-evidence)
 describes SPIFI caching, prefetch and arbitration. The relative costs
 depend on the actual instruction stream and working set.
 

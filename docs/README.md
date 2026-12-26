@@ -1,15 +1,25 @@
 # Project documentation
 
+**Start here:** [current Flight Core checkpoint](development/flight-roadmap.md#current-checkpoint)
+→ [implementation](../ARCHITECTURE.md) → [measured results](verification/README.md).
+
+| Scope | How to read the records |
+| --- | --- |
+| [Flight Core](../firmware/flight-core/) | Integrated USB bench firmware. A result applies to the recorded revision and build profile. |
+| [Experiments](experiments/README.md) | Isolated hardware trials and host models. Follow each report for its test conditions. |
+| [Historical generations](historical/README.md) | The original v4.6 flew. The later 500 Hz refactor has separate bench and host records. |
+
 ## Flight Core
 
 | I want to… | Start here |
 | --- | --- |
 | Resume development | [Current checkpoint](development/flight-roadmap.md#current-checkpoint) → [F1–F7 acceptance criteria](development/flight-roadmap.md#delivery-order) |
 | Follow a sensor reading | [Architecture](../ARCHITECTURE.md) → [modules and profiles](../firmware/flight-core/README.md#modules-and-build-variants) |
-| Understand a design choice | [Decisions](decisions/README.md) → [MIK32 study](development/irq-study.md) · [receiver options](development/receiver-options.md) |
-| Check a result | [Evidence by revision](verification/README.md) → [technical milestones](development/irq-roadmap.md) · [Runtime Lab](../firmware/runtime-lab/) |
+| Understand a design choice | [Decisions](decisions/README.md) → [MIK32 study](architecture/irq-study.md) · [receiver options](hardware/receiver-options.md) |
+| Check a result | [Evidence by revision](verification/README.md) · [Experiments by question](experiments/README.md) |
 | Build locally | [Development environment](development/environment.md) · [Flight Core reproduction](../firmware/flight-core/README.md#reproduction) · [API and graphs](../ARCHITECTURE.md#generated-reference) |
-| Review open risks | [Qualification checklist](development/flight-roadmap.md#qualification-before-flight) · [deferred work](future-plans.md) |
+| Review open risks | [Risk register and retests](plans/README.md) · [Deferred ideas](plans/deferred.md) |
+| Record a change | [Documentation conventions](../CONTRIBUTING.md#engineering-records) · [Agent instructions](../AGENTS.md) |
 
 ## Target hardware
 
@@ -20,19 +30,13 @@
 | Architecture | 32-bit RISC-V |
 | Flash memory | 8 MB |
 
-See the BSP [hardware profile](../libraries/elbear-ace-uno-bsp/docs/hardware.md) and [pinout](../libraries/elbear-ace-uno-bsp/docs/pinout.md).
+See [hardware ownership and wiring](hardware/README.md) for the BSP, current connections and proposed interfaces.
 
 ## Earlier work and references
 
-Refactor Superloop (formerly `refactor/app`) has its own [architecture record](development/architecture.md),
-[500 Hz timing study](development/mik32-execution.md) and [control simulation](../firmware/main/rate_control.md).
-Only the separate `v4.6` snapshot has historical flight evidence.
-
-The [research report](research.md) consolidates experimental methods, measurements, numerical checks, limitations and reproduction procedures across firmware revisions.
-
 Browse the [original Russian reference notes](reference/) for the board, MIK32 SDK and v4.6 firmware.
 
-Shared board references and project history belong here. Each firmware project keeps its own guide alongside its source: [main application](../firmware/main/) or [component tests](../firmware/component-tests/). Use the [guide template](firmware-template.md) for new projects.
+Use the [historical study index](historical/README.md) to locate earlier experiments and the [guide template](firmware-template.md) for new projects.
 
 ## Versioning
 

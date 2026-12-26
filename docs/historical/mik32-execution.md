@@ -1,5 +1,7 @@
 # Execution of the 500 Hz control loop on MIK32 Amur
 
+> **Refactor Superloop · compiled images at `c2b3922`.** [Historical studies](README.md) · [Flight Core execution](../../ARCHITECTURE.md)
+
 dxstortedkid · Architecture study · 2026-12-25 · GPL-3.0-only
 
 ## Objective
@@ -119,7 +121,7 @@ Neither object required an external helper. One extra signed 32-bit remainder pe
 
 ## Reproduction
 
-From `firmware/main`, with the [local toolchain](environment.md):
+From `firmware/main`, with the [local toolchain](../development/environment.md):
 
 ```sh
 pio run -e mik32v2-stored -e mik32v2-ibus

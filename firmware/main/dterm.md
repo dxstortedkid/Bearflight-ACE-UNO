@@ -1,5 +1,7 @@
 # Derivative filtering, command limits and integral rounding
 
+> **Refactor Superloop · historical copy.** [Study index](../../docs/historical/README.md) · [Maintained source](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/refactor-superloop/firmware/main) · [Current Flight Core](../../ARCHITECTURE.md)
+
 dxstortedkid · 2026-12-25 · GPL-3.0-only
 
 Application reference: `refactor/app` at `6f6c3ec`. All calculations in this study ran on the host.
@@ -20,7 +22,7 @@ The integral analysis was added after observing a full roll output much larger t
 
 ### Input and state initialization
 
-The [recording register](../../docs/research.md#recording-register) identifies both BFI1 files. The loader checks CRC, sequence, timestamps, sensor flags, frozen samples and initial gyro spread. The first 256 frames determine a signed Q16.16 bias. Frame 256 (zero-based) starts the replay with zero filter state. Each later burst is processed once by [mpu_update](src/gy91/mpu.c). Recorded data already include sensor filtering.
+The [recording register](../../docs/historical/research.md#recording-register) identifies both BFI1 files. The loader checks CRC, sequence, timestamps, sensor flags, frozen samples and initial gyro spread. The first 256 frames determine a signed Q16.16 bias. Frame 256 (zero-based) starts the replay with zero filter state. Each later burst is processed once by [mpu_update](src/gy91/mpu.c). Recorded data already include sensor filtering.
 
 The [host program](tools/dterm.c) calls [ctrl_step_500hz](src/ctrl.c) in ACRO mode with zero rate targets and a constant 1500 µs throttle request. The simulated armed input enables the calculation. No receiver, FSM, ESC driver or plant is connected. Throttle starts at 1065 µs and rises by 12 µs per tick. The first tick updates the derivative reference while control is inactive. The integral starts on the second tick. Controller and filter states persist across interval boundaries.
 

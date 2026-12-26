@@ -1,5 +1,7 @@
 # Cooperative scheduling on SCR1
 
+> **Flight Core · USB bench.** [Architecture](../../ARCHITECTURE.md) · [Evidence by revision](../../docs/verification/README.md) · [Open checks](../../docs/plans/README.md)
+
 dxstortedkid · GPL-3.0-only · 2026-12-26 · [Flight Core](README.md)
 
 This record covers the scheduler before [system supervision](safety.md)

@@ -1,4 +1,6 @@
-# Bearflight application refactor
+# Refactor Superloop · application snapshot at `2d3b17c`
+
+> **Refactor Superloop · historical copy.** [Study index](../../docs/historical/README.md) · [Maintained source](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/refactor-superloop/firmware/main) · [Current Flight Core](../../ARCHITECTURE.md)
 
 Development branch for Elbear ACE UNO rev. 1.1.0 (8 MB). The [v4.6 tag](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/v4.6/firmware/main) preserves the flight-tested firmware by [@dxstortedkid](https://github.com/dxstortedkid). The refactor has been tested on the board in receiver-free diagnostics only. Flight operation remains unverified.
 
@@ -43,7 +45,7 @@ The [ESC tester](../component-tests/esc-dshot/) owns keyboard motor tests. It pr
 
 The [derivative and integral study](dterm.md) quantifies filtering delay, mixer clipping and signed integration error on the host. It includes a test procedure independent of the local sensor recordings.
 
-The [closed-loop study](rate_control.md) evaluates fractional I, anti-windup, Feedforward, Relax and missing gyro updates in a simulated rotational plant. The [MIK32 execution study](../../docs/development/mik32-execution.md) describes the actual scheduling, SRAM layout and peripheral service constraints.
+The [closed-loop study](rate_control.md) evaluates fractional I, anti-windup, Feedforward, Relax and missing gyro updates in a simulated rotational plant. The [MIK32 execution study](../../docs/historical/mik32-execution.md) describes the actual scheduling, SRAM layout and peripheral service constraints.
 
 The [host test](tests/ctrl.c) covers motor stop, idle, integral clamps, saturation, throttle slew and alternating angle/rate requests. A deterministic 50,000-tick simulation matched `460b88f` byte for byte for the four motor commands, three controller outputs, three integrals and filtered throttle. The integrator has a fixed clamp; the mixer does not feed clipping back into it. No gains changed. This does not test physical outputs, stability or armed timing.
 

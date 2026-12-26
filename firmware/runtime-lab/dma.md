@@ -1,6 +1,8 @@
 # Paired SPI DMA on MIK32 Amur
 
-dxstortedkid · GPL-3.0-only · 2026-12-25 · [Stage 06](../../docs/development/irq-roadmap.md)
+> **Runtime Lab · isolated experiment.** [Experiment index](../../docs/experiments/README.md) · [Integrated Flight Core results](../../docs/verification/README.md)
+
+dxstortedkid · GPL-3.0-only · 2026-12-25 · [Stage 06](../../docs/experiments/irq-roadmap.md)
 
 ## Questions
 
@@ -11,7 +13,7 @@ controller usable? Does a third channel change the result?
 
 ## Chip constraints
 
-References M, E and B are listed in the [hardware study](../../docs/development/irq-study.md#hardware-evidence).
+References M, E and B are listed in the [hardware study](../../docs/architecture/irq-study.md#hardware-evidence).
 The [polling experiment](acquisition.md) gives the sensor register map,
 clock setup and Elbear rev. 1.1.0 wiring. Retain mode 0, nominal 1 MHz,
 D4 software select and inactive D8. Follow E §7.2 for P1.3. The MPU and

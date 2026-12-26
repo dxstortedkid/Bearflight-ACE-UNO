@@ -6,7 +6,8 @@ Before starting or resuming development, read
 and working tree. The roadmap is the single source of current priorities.
 The IRQ study, lab milestones and historical application are references.
 
-Use the [architecture map](ARCHITECTURE.md), [decision record](docs/decisions/README.md)
+Start with the [documentation index](docs/README.md) for experiments,
+hardware and historical context. Use the [architecture map](ARCHITECTURE.md), [decision record](docs/decisions/README.md)
 and [evidence index](docs/verification/README.md) as needed. When a result
 changes, link the tested revision and report from the index. Keep the
 README summary consistent with the checkpoint. Rebuild API graphs with

@@ -33,7 +33,7 @@ check and the next independent task here.
 - One pilot mode: **ANGLE**, self-leveling roll and pitch, commanded
   yaw rate and manual throttle. Use the inner rate controller directly
   in tests. A selectable ACRO mode can follow the first flight.
-- One external [ELRS receiver using CRSF](receiver-options.md), initially
+- One external [ELRS receiver using CRSF](../hardware/receiver-options.md), initially
   RX only on D7. D8 remains BMP chip select. Use one Quad X motor order
   and one protocol supported by the actual ESCs. Prefer hardware PWM
   if the selected ESCs and measured service rate support it.
@@ -119,9 +119,9 @@ deferred unless required by the selected hardware.
 
 ## Evidence and history
 
-Use the [IRQ roadmap](irq-roadmap.md) for technical dependencies and
+Use the [IRQ roadmap](../experiments/irq-roadmap.md) for technical dependencies and
 experimental records. Its numbered rows describe studies; they do not
-set the delivery order above. Consult the [hardware source index](irq-study.md#hardware-evidence)
-before peripheral changes. The [earlier application](architecture.md)
-and [research](../research.md) provide historical evidence. Preserve
+set the delivery order above. Consult the [hardware source index](../architecture/irq-study.md#hardware-evidence)
+before peripheral changes. The [earlier application](../historical/refactor-superloop.md)
+and [research](../historical/research.md) provide historical evidence. Preserve
 the [generation baselines](../../README.md#firmware-generations).

@@ -1,5 +1,7 @@
 # Read-only USB diagnostics
 
+> **Flight Core · USB bench.** [Architecture](../../ARCHITECTURE.md) · [Evidence by revision](../../docs/verification/README.md) · [Open checks](../../docs/plans/README.md)
+
 dxstortedkid · GPL-3.0-only · 2026-12-26 · [Flight Core](README.md)
 
 This page covers `core-cli` and its fixtures. The separate
@@ -49,7 +51,7 @@ superloop, including sensor recovery and delayed background work. On
 Elbear ACE UNO rev. 1.1.0, D0/P0.5 and D1/P0.6 route USART0 RX and TX.
 At 115200 baud a ten-bit character occupies about 86.8 µs. A single
 SPI transaction can exceed this interval. See the [serial model](../runtime-lab/serial.md)
-and [hardware sources](../../docs/development/irq-study.md#hardware-evidence)
+and [hardware sources](../../docs/architecture/irq-study.md#hardware-evidence)
 (M pp. 47–51, 152–155, 294; E §10.1 concerns synchronous USART1).
 
 The [UART handler](src/platform/uart_irq.h) services one flags snapshot,

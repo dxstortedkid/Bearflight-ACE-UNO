@@ -1,5 +1,7 @@
 # Fractional integration and closed-loop rate control
 
+> **Refactor Superloop · historical copy.** [Study index](../../docs/historical/README.md) · [Maintained source](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/refactor-superloop/firmware/main) · [Current Flight Core](../../ARCHITECTURE.md)
+
 dxstortedkid · 2026-12-25 · GPL-3.0-only
 
 ## Abstract
@@ -14,7 +16,7 @@ The [previous replay](dterm.md) held the gyro sequence fixed. That design isolat
 2. **Anti-windup.** When two axes compete for the same motor range, can the integrator recognize the unavailable part of a command? A per-axis integral clamp alone contains no information about mixer allocation.
 3. **Feedforward.** Can the controller respond to a changing target before a large rate error develops? The application derivative responds only to measured rate.
 4. **I-Term Relax.** Can transient command error be prevented from creating a persistent integral without delaying recovery?
-5. **Observation age.** What happens when the scheduler runs on time but the measured rate stops updating? This question followed the [MIK32 execution study](../../docs/development/mik32-execution.md).
+5. **Observation age.** What happens when the scheduler runs on time but the measured rate stops updating? This question followed the [MIK32 execution study](../../docs/historical/mik32-execution.md).
 
 ## 1. Numerical verification with measured inputs
 
@@ -30,7 +32,7 @@ r[n] = S[n] − 10000 I[n]
 
 Only `k e[n] + r[n−1]` needs division. For an input and startup bias at opposite sensor rails, `|e| ≤ 65535 × 3996 + 200 × 65536`. The maximum numerator magnitude is 1,924,900,420, within signed 32-bit range. The PT1 remains between its previous state and the current input. The candidate assumes the current rate limits and gains. Its compile-time checks require a new derivation if these change. A remainder pointing beyond a clamp is discarded. An inward fraction is retained. The inactive path clears both fields.
 
-The [two BFI1 records](../../docs/research.md#recording-register) were replayed under the same ACRO conditions as the [earlier analysis](dterm.md#exploratory-analysis-of-integral-rounding). The first 256 frames determine bias. The first subsequent tick establishes the derivative reference. The remaining 299,743 active increments per file include all flagged seconds. A separate Python integer calculation checks the exact nominal sum after every roll and pitch update.
+The [two BFI1 records](../../docs/historical/research.md#recording-register) were replayed under the same ACRO conditions as the [earlier analysis](dterm.md#exploratory-analysis-of-integral-rounding). The first 256 frames determine bias. The first subsequent tick establishes the derivative reference. The remaining 299,743 active increments per file include all flagged seconds. A separate Python integer calculation checks the exact nominal sum after every roll and pitch update.
 
 ### Results
 
@@ -45,7 +47,7 @@ Final command contributions in µs. The nominal column uses the filtered measure
 
 Across 1,198,972 axis updates the largest discrepancy was 0.0000076294 µs, half a command code. The candidate removes cumulative rounding and the approximation of the gain and time step. The remaining roll integral reflects the supplied rate sequence. No correction for temperature, gyro bias or sample timing follows from this arithmetic result.
 
-The [wide-integer test](tests/integral.c) independently clamps the exact sum. It includes one million mixed errors across the two gains, sub-code inputs, ties, zeros, both rails and recovery. The [target object comparison](../../docs/development/mik32-execution.md#cost-of-fractional-integration) found 136 bytes versus 66 bytes for the isolated application calculation. Hardware cycle cost is unknown.
+The [wide-integer test](tests/integral.c) independently clamps the exact sum. It includes one million mixed errors across the two gains, sub-code inputs, ties, zeros, both rails and recovery. The [target object comparison](../../docs/historical/mik32-execution.md#cost-of-fractional-integration) found 136 bytes versus 66 bytes for the isolated application calculation. Hardware cycle cost is unknown.
 
 ## 2. Closed-loop experimental design
 

@@ -1,5 +1,7 @@
 # Gyro spectra and filter response
 
+> **Refactor Superloop · historical copy.** [Study index](../../docs/historical/README.md) · [Maintained source](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/refactor-superloop/firmware/main) · [Current Flight Core](../../ARCHITECTURE.md)
+
 The [BFI1 recorder](imu.md#capture) captures MPU-6500 bursts at 500 Hz. These bench recordings were made without a receiver, ESCs or propulsion battery. The sensor already applies hardware filtering (`CONFIG=0x03`, `GYRO_CONFIG=0x18`, `SMPLRT_DIV=1`). Here “before” means bias-corrected gyro data entering the software filter. The tests cannot recover frequencies above 250 Hz, identify aliases or measure total sensor-to-motor latency.
 
 ## Reproduce

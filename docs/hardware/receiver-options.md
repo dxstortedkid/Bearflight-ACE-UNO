@@ -1,5 +1,7 @@
 # Receiver interface and radio options
 
+> **Flight Core · F4 proposal.** [Current wiring](README.md) · [Required radio tests](../plans/README.md)
+
 dxstortedkid · GPL-3.0-only · Design proposal, no receiver connected
 
 ## Boundary
@@ -67,4 +69,4 @@ Keep radio scheduling and SPI contention outside the flight runtime.
 
 References: [receiver wiring](https://www.expresslrs.org/quick-start/receivers/wiring-up/),
 [board mapping](../reference/elbear-ace-uno-rev1.1.0-8MB/),
-[MIK32 and timing sources](irq-study.md) (MIK32 tables 21 and 71).
+[MIK32 and timing sources](../architecture/irq-study.md) (MIK32 tables 21 and 71).

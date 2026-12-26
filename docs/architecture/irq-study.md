@@ -1,5 +1,7 @@
 # Flight control on the MIK32 Amur: scheduling and fault containment
 
+> **Flight Core · design study.** Compare proposals with the [implemented path](../../ARCHITECTURE.md) and [recorded trials](../experiments/README.md).
+
 dxstortedkid · 2026-12-25 · GPL-3.0-only · Design study
 
 ## Objective and method

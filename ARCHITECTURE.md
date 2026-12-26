@@ -33,6 +33,9 @@ missed releases. The foreground never runs a burst of old sensor jobs to
 catch up. The static [task table](firmware/flight-core/src/app.h) separates
 mandatory callbacks from snapshot and transmit work.
 
+The [shared header map](firmware/shared/README.md) identifies which
+timing and sensor changes also require Runtime Lab checks.
+
 ## Follow one reading
 
 ```mermaid
@@ -70,7 +73,7 @@ The [delivery plan](docs/development/flight-roadmap.md#delivery-order)
 adds calibrated body-frame measurements first. Rate control, virtual
 Quad X mixing, self-leveling, radio input and physical outputs are later
 steps. [Runtime Lab](firmware/runtime-lab/) measures isolated mechanisms;
-the [earlier application](docs/development/architecture.md) has a separate
+the [earlier application](docs/historical/refactor-superloop.md) has a separate
 500 Hz control path. Neither is linked into Flight Core as a controller.
 
 ## Generated reference

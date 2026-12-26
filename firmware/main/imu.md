@@ -1,5 +1,7 @@
 # MPU-6500 warm-up bench
 
+> **Refactor Superloop · historical copy.** [Study index](../../docs/historical/README.md) · [Maintained source](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/refactor-superloop/firmware/main) · [Current Flight Core](../../ARCHITECTURE.md)
+
 Use the USB-powered Elbear ACE UNO rev. 1.1.0 and D4/D8 GY-91 stand. Disconnect the receiver, ESCs and propulsion battery. This image has no controller, motor output or arming path. It requires the external clock and MPU ID `0x70`. It uses the normal GY-91 initialization, then polls the MPU directly, without running the application's startup calibration.
 
 ## Capture

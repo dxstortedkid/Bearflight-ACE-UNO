@@ -34,7 +34,7 @@ controlled Quad X flights after separate power-ups with the same firmware and se
 | What comes next? | [Estimate gyro offset while stationary and reject motion](docs/development/flight-roadmap.md#current-checkpoint). If calibration includes movement, the gyro can report a turn even at rest. |
 | Can it fly? | **No.** Receiver and motor outputs are disabled. [Control, shutdown and flight checks](docs/development/flight-roadmap.md#delivery-order) remain open. |
 
-[Architecture and data flow](ARCHITECTURE.md) · [Build profiles](firmware/flight-core/README.md#modules-and-build-variants) · [Engineering decisions](docs/decisions/README.md) · [Documentation index](docs/README.md)
+[Architecture and data flow](ARCHITECTURE.md) · [Build profiles](firmware/flight-core/README.md#modules-and-build-variants) · [Open risks](docs/plans/README.md) · [Documentation index](docs/README.md)
 
 ## Explore the project
 
@@ -43,8 +43,8 @@ Follow the [environment setup guide](docs/development/environment.md) to build [
 | Section | Contents |
 | --- | --- |
 | [Flight Core](firmware/flight-core/) | Continuous interrupt-driven firmware under development, USB bench only |
-| [Runtime Lab](firmware/runtime-lab/) | Isolated timing, bus and interrupt experiments |
-| [Main firmware](firmware/main/) | Earlier application source and its guide |
+| [Experiments](docs/experiments/README.md) | Runtime Lab measurements, component checks and earlier studies |
+| [History](docs/historical/README.md) | Legacy Superloop flight record and Refactor Superloop research |
 | [Component tests](firmware/component-tests/) | Standalone test projects, each with its own guide |
 | [Elbear ACE UNO BSP](libraries/elbear-ace-uno-bsp/) | PlatformIO board profile and GPIO aliases for the official MIK32 SDK |
 | [Tools](tools/) | Companion utilities and usage notes |

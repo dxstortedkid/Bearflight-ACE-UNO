@@ -1,6 +1,8 @@
 # Bounded SPI acquisition and MPU6500 readiness
 
-dxstortedkid · GPL-3.0-only · 2026-12-25 · [Stages 06–07](../../docs/development/irq-roadmap.md)
+> **Runtime Lab · isolated experiment.** [Experiment index](../../docs/experiments/README.md) · [Integrated Flight Core results](../../docs/verification/README.md)
+
+dxstortedkid · GPL-3.0-only · 2026-12-25 · [Stages 06–07](../../docs/experiments/irq-roadmap.md)
 
 ## Objective
 
@@ -11,7 +13,7 @@ foreground loads. No estimator, controller or actuator runs in this test.
 
 ## Implementation evidence
 
-Use the [MIK32 description, errata and board drawing](../../docs/development/irq-study.md#hardware-evidence)
+Use the [MIK32 description, errata and board drawing](../../docs/architecture/irq-study.md#hardware-evidence)
 in that order for chip behavior, exceptions and physical routing.
 
 | Layer | Evidence and implementation |

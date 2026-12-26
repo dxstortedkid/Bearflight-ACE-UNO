@@ -1,6 +1,8 @@
 # Runtime lab: SCR1 timer and foreground dispatch
 
-dxstortedkid · GPL-3.0-only · [Roadmap stages 01–02](../../docs/development/irq-roadmap.md)
+> **Runtime Lab · isolated experiment.** [Experiment index](../../docs/experiments/README.md) · [Integrated Flight Core results](../../docs/verification/README.md)
+
+dxstortedkid · GPL-3.0-only · [Roadmap stages 01–02](../../docs/experiments/irq-roadmap.md)
 
 ## Objective
 

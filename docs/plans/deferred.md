@@ -2,9 +2,9 @@
 
 ## Firmware architecture
 
-The [first-flight plan](development/flight-roadmap.md#current-checkpoint)
+The [first-flight plan](../development/flight-roadmap.md#current-checkpoint)
 sets priorities. The proposed board measurement before splitting the
-GY-91 driver belongs to the [earlier refactor](development/architecture.md).
+GY-91 driver belongs to the [earlier refactor](../historical/refactor-superloop.md).
 
 ## Component diagnostics
 

@@ -1,6 +1,8 @@
 # Observation-driven virtual updates without an INT wire
 
-dxstortedkid · GPL-3.0-only · 2026-12-25 · [Stage 07](../../docs/development/irq-roadmap.md)
+> **Runtime Lab · isolated experiment.** [Experiment index](../../docs/experiments/README.md) · [Integrated Flight Core results](../../docs/verification/README.md)
+
+dxstortedkid · GPL-3.0-only · 2026-12-25 · [Stage 07](../../docs/experiments/irq-roadmap.md)
 
 ## Question and hardware assumptions
 
@@ -13,7 +15,7 @@ INT pin, but breakout access on this unit remains unconfirmed. No jumper,
 D2 configuration or GPIO interrupt is required. The [candidate DRDY
 route](acquisition.md#drdy-route-to-verify) remains optional for future hardware.
 
-The [source index](../../docs/development/irq-study.md#hardware-evidence)
+The [source index](../../docs/architecture/irq-study.md#hardware-evidence)
 identifies MIK32 V2.2.3, the errata, SCR1 and the board schematic. Retain
 the [timer handoff](README.md#method) and [SPI binding](acquisition.md#implementation-evidence),
 including the P1.3 pull-up required by erratum 7.2. The sensor register

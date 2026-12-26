@@ -1,5 +1,7 @@
 # Flight state machine review
 
+> **Refactor Superloop · historical copy.** [Study index](../../docs/historical/README.md) · [Maintained source](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/refactor-superloop/firmware/main) · [Current Flight Core](../../ARCHITECTURE.md)
+
 Historical baseline: `v4.6`. The application split at `4e99e25` retained the original FSM, receiver logic and thresholds. See the [current state table and regression tests](README.md#flight-states) for the replacement. Bench operation now uses a separate image.
 
 ## v4.6 transitions

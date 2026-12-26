@@ -1,5 +1,7 @@
 # Vertical estimator bench
 
+> **Refactor Superloop · historical copy.** [Study index](../../docs/historical/README.md) · [Maintained source](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/refactor-superloop/firmware/main) · [Current Flight Core](../../ARCHITECTURE.md)
+
 Experimental, receiver-free image for the calibrated D4/D8 stand. Keep the receiver, ESCs and propulsion battery disconnected. The image links the GY-91 drivers, board support, clock, UART, receiver stub and [observer](src/vertical/observer.c). It has no controller, motor driver or arming path. The other images exclude `src/vertical/`.
 
 ## Run

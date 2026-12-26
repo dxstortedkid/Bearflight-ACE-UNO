@@ -1,6 +1,8 @@
 # Foreground scheduling under overload and input silence
 
-dxstortedkid · GPL-3.0-only · [Roadmap stage 04](../../docs/development/irq-roadmap.md)
+> **Runtime Lab · isolated experiment.** [Experiment index](../../docs/experiments/README.md) · [Integrated Flight Core results](../../docs/verification/README.md)
+
+dxstortedkid · GPL-3.0-only · [Roadmap stage 04](../../docs/experiments/irq-roadmap.md)
 
 ## Objective
 

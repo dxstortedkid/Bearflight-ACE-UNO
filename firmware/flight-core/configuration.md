@@ -1,5 +1,7 @@
 # Elbear target and persistent settings
 
+> **Flight Core · USB bench.** [Architecture](../../ARCHITECTURE.md) · [Evidence by revision](../../docs/verification/README.md) · [Open checks](../../docs/plans/README.md)
+
 dxstortedkid · GPL-3.0-only · 2026-12-26 · [Flight Core](README.md)
 
 ## Scope and ownership
@@ -88,7 +90,7 @@ The initial changed save uses slot 0, generation 1. Later saves alternate
 rows. Generation comparison uses unsigned subtraction across wrap.
 The [backend](src/storage/eeprom.c) accepts only slot 0 or 1. It uses
 single-row operations, ECC, SDK timing calculation at the checked 32 MHz
-clock and an APB read with AHB comparison. See the [hardware sources](../../docs/development/irq-study.md#hardware-evidence)
+clock and an APB read with AHB comparison. See the [hardware sources](../../docs/architecture/irq-study.md#hardware-evidence)
 (M pp. 236–240; E §2.1). SDK 0.3.0 issues `EEPROM_AHB_READ_FIX()`
 after APB transfers: two distinct AHB reads avoid stale data from the
 previous address. No application or trap code executes from EEPROM.

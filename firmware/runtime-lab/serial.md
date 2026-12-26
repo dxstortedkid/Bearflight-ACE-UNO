@@ -1,6 +1,8 @@
 # Serial reception during interrupt masking and DMA rearm
 
-dxstortedkid · GPL-3.0-only · [Roadmap stage 05](../../docs/development/irq-roadmap.md)
+> **Runtime Lab · isolated experiment.** [Experiment index](../../docs/experiments/README.md) · [Integrated Flight Core results](../../docs/verification/README.md)
+
+dxstortedkid · GPL-3.0-only · [Roadmap stage 05](../../docs/experiments/irq-roadmap.md)
 
 ## Question
 
@@ -11,7 +13,7 @@ in every lab image.
 
 ## Model
 
-[M, table 4 and pp. 47, 50; E, §12.1.1](../../docs/development/irq-study.md#hardware-evidence)
+[M, table 4 and pp. 47, 50; E, §12.1.1](../../docs/architecture/irq-study.md#hardware-evidence)
 describe USART1 DMA request 1, `DMAR`, `RXNE` and `ORE`. Reading `RXDATA`
 clears `RXNE`. A write attempt while data are pending raises `ORE`. The
 [test](tests/serial.c) represents one unread byte and counts each collision
@@ -77,7 +79,7 @@ not extend the previous command deadline.
 
 This covers one serial profile and known frame boundaries. Stream recovery,
 channel decoding, command validation, RF failsafe behavior and authorization
-remain separate work. See the [receiver proposal](../../docs/development/receiver-options.md).
+remain separate work. See the [receiver proposal](../../docs/hardware/receiver-options.md).
 
 ## Target checks still required
 

@@ -1,7 +1,9 @@
-# Historical architecture roadmap · `refactor/app`
+# Refactor Superloop · historical architecture roadmap
 
-> This record applies to `firmware/main`. For Flight Core use the
-> [architecture map](../../ARCHITECTURE.md) and [current checkpoint](flight-roadmap.md#current-checkpoint).
+> **Historical plan · through `2d3b17c`.** The proposals and handoff below
+> describe the former `refactor/app` workflow. Use [generation history](README.md)
+> for maintenance branches. For Flight Core use the
+> [architecture map](../../ARCHITECTURE.md) and [current checkpoint](../development/flight-roadmap.md#current-checkpoint).
 
 ## Refactor checkpoint
 
@@ -11,7 +13,7 @@ The [Refactor Superloop branch](https://github.com/dxstortedkid/Bearflight-ACE-U
 
 The [MIK32 execution study](mik32-execution.md) distinguishes the 2 ms deadline, the 86.8 µs receiver byte interval and the age of the last valid measurement. The [closed-loop study](../../firmware/main/rate_control.md) found stronger D transients after missing updates, especially with Feedforward. Both results motivate testing observation validity before tuning gains.
 
-The [research report](../research.md) consolidates the bench, replay and synthetic studies. The [derivative study](../../firmware/main/dterm.md) supports retaining both low-pass settings and zero yaw D. It also identified approximately −2.29 µs of integral rounding per axis over each ten-minute replay. Actual motor vibration and dynamic attitude checks remain pending.
+The [research report](research.md) consolidates the bench, replay and synthetic studies. The [derivative study](../../firmware/main/dterm.md) supports retaining both low-pass settings and zero yaw D. It also identified approximately −2.29 µs of integral rounding per axis over each ten-minute replay. Actual motor vibration and dynamic attitude checks remain pending.
 
 The [gyro filter comparison](../../firmware/main/gyro_filters.md) supports keeping the current PT1. The 49.25 Hz Y peak persisted throughout the first recording and did not recur in quiet segments on the second. FFTW3 is a host analysis dependency only.
 
@@ -46,11 +48,12 @@ The [receiver-free baseline](../../firmware/main/README.md#timing-profile) at `a
 
 ### Reproduce the checkpoint
 
-From the repository root, use a separate checkout so the working branch stays intact. The commands require the [development environment](environment.md) and a host C compiler.
+From the repository root, export a temporary snapshot so the working branch stays intact. The commands require the [development environment](../development/environment.md) and a host C compiler.
 
 ```sh
-git worktree add --detach ../bearflight-checkpoint f737f17
-cd ../bearflight-checkpoint/firmware/main
+snapshot=$(mktemp -d)
+git archive f737f17 | tar -x -C "$snapshot"
+cd "$snapshot/firmware/main"
 pio run -e mik32v2
 cc -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/fsm.c src/fsm.c src/rc.c -o /tmp/bearflight-fsm
 /tmp/bearflight-fsm
@@ -80,8 +83,8 @@ Work in small commits. Extract existing behavior first, verify it, then make any
 2. **i-BUS.** Separate UART byte acquisition from frame parsing and channel interpretation. Replay valid, truncated and damaged frames, timestamp wrap and long silence. Keep the application channel mapping distinct from the tester's 14-word display. Compare frame and UART counters with the [i-BUS tester](../../firmware/component-tests/ibus/) under similar console load.
 3. **Configuration.** Keep user values in `user_config.h`, derived constants and compile-time checks in `tune_cfg.h`, and physical pin definitions in the board layer. Document units, ranges and incompatible settings. Add build checks for invalid timing divisors and conflicting pin assignments.
 4. **Diagnostics.** Distinguish critical-step duration, complete tick duration, missed deadlines and lost telemetry. Record peak values and counter reset semantics. Compare receiver errors before and after diagnostic output changes.
-5. **Integration and documentation.** Repeat host checks and board measurements. Update the application guide, state table and [tester findings](../../firmware/component-tests/). Record what was measured, what changed and what remains unverified. Review the branch diff before merging into `main`; publish a release separately.
+5. **Integration and documentation.** Repeat host checks and board measurements. Update the application guide, state table and [tester findings](../../firmware/component-tests/). Record what was measured, what changed and what remains unverified. Review changes against `refactor-superloop`; publish a release separately.
 
 ## Handoff after each stage
 
-Append the commit, build commands, resource usage and host results to the checkpoint table. For hardware runs, record the setup, duration, observed values and unresolved issues. Update **Next task** so another contributor can resume without reconstructing the conversation. Keep deferred tooling in [Future plans](../future-plans.md).
+Append the commit, build commands, resource usage and host results to the checkpoint table. For hardware runs, record the setup, duration, observed values and unresolved issues. Update **Next task** so another contributor can resume without reconstructing the conversation. Keep deferred tooling in [Future plans](../plans/deferred.md).

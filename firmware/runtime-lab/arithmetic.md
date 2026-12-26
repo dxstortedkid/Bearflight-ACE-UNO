@@ -1,13 +1,15 @@
 # Arithmetic on MIK32 Amur
 
-dxstortedkid · GPL-3.0-only · 2026-12-25 · [Estimation preparation](../../docs/development/irq-roadmap.md)
+> **Runtime Lab · isolated experiment.** [Experiment index](../../docs/experiments/README.md) · [Integrated Flight Core results](../../docs/verification/README.md)
+
+dxstortedkid · GPL-3.0-only · 2026-12-25 · [Estimation preparation](../../docs/experiments/irq-roadmap.md)
 
 ## Objective
 
 Compare arithmetic error, elapsed cycles, SRAM and image size on identical
 inputs before selecting a representation for each flight function. The
 experiments use no flight gains, calibration, receiver or physical outputs.
-See the [hardware source index](../../docs/development/irq-study.md#hardware-evidence).
+See the [hardware source index](../../docs/architecture/irq-study.md#hardware-evidence).
 
 M pp. 4–6 specifies a three-stage RV32IMC core, 32 MHz maximum clock and
 16 KiB SRAM. M pp. 200–203 describes the SPIFI cache. The M extension

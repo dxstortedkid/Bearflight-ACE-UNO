@@ -1,5 +1,7 @@
 # Persistent accelerometer profile
 
+> **Refactor Superloop · historical copy.** [Study index](../../docs/historical/README.md) · [Maintained source](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/refactor-superloop/firmware/main) · [Current Flight Core](../../ARCHITECTURE.md)
+
 `pio run -e mik32v2-stored` builds an opt-in, receiver-free application for the original MPU-6500 mounting. The default, calibrated, i-BUS and recorder images ignore EEPROM settings. Keep the receiver, ESCs and propulsion battery disconnected. The application initializes the motor outputs even with `RC=OFF`.
 
 ## Use
