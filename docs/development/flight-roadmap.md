@@ -10,10 +10,12 @@ the same image and settings. Record both flights and inspect the results.
 
 ## Current checkpoint
 
+[Execution and data flow](../../ARCHITECTURE.md) · [Results by tested revision](../verification/README.md) · [Design decisions](../decisions/README.md)
+
 | Item | Status |
 | --- | --- |
 | Active stage | **F1 — calibrated IMU**. No aircraft output is authorized. |
-| Last verified firmware | `362330a`: seven bench builds. [Runtime](../../firmware/flight-core/runtime.md), [supervision](../../firmware/flight-core/safety.md), [console](../../firmware/flight-core/console.md) and [maintenance settings](../../firmware/flight-core/configuration.md) tested on Elbear. |
+| Latest bench record | `362330a` documents the settings trial on `5220ab7`. Seven build profiles; [Elbear results by firmware revision](../verification/README.md). |
 | Next change | In [Flight Core](../../firmware/flight-core/), consume each fresh IMU observation once. Collect gyro bias only while stationary. Test motion rejection, interruption, recovery and signed fractional bias before measuring a stationary run on the board. |
 | Missing evidence | No integrated rate loop, attitude control, real RC path, verified output shutdown or flight on this branch. `v4.6` flight evidence belongs to a different image. |
 | External dependencies | Operator for accelerometer poses and airframe checks; replacement ELRS receiver and compatible transmitter; known ESC model and protocol, power system, Quad X hardware, signal capture equipment and pilot. Verify availability before each hardware test. |

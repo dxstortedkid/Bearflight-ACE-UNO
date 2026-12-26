@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/BearFlightAceUnoLogo.jpg" width="500" alt="Bearflight ACE UNO">
+  <img src="docs/assets/BearFlightAceUnoLogo.jpg" width="180" alt="Bearflight ACE UNO">
 </p>
 
 <h1 align="center">Bearflight ACE UNO</h1>
@@ -12,27 +12,27 @@
 
 UAV firmware for the **Elbear ACE UNO v1.1.0 (8 MB)** development board, powered by the **MIK32 Amur (К1948ВК018)** 32-bit RISC-V microcontroller.
 
+## Flight Core · `feature/irq-superloop`
+
+**F1 · IMU calibration in progress. USB bench only.** The goal is two
+controlled Quad X flights after separate power-ups with the same firmware and settings.
+
+| Question | Answer |
+| --- | --- |
+| What works on Elbear? | [1 kHz scheduling, SPI sensor acquisition, gyro filtering, fault recovery, USB diagnostics and maintenance settings](docs/verification/README.md) |
+| What comes next? | [Estimate gyro offset while stationary and reject motion](docs/development/flight-roadmap.md#current-checkpoint). If calibration includes movement, the gyro can report a turn even at rest. |
+| Can it fly? | **No.** Receiver and motor outputs are disabled. [Control, shutdown and flight checks](docs/development/flight-roadmap.md#delivery-order) remain open. |
+
+[Architecture and data flow](ARCHITECTURE.md) · [Build profiles](firmware/flight-core/README.md#modules-and-build-variants) · [Engineering decisions](docs/decisions/README.md) · [Documentation index](docs/README.md)
+
 ## Explore the project
-
-**[First-flight roadmap and current checkpoint](docs/development/flight-roadmap.md)** — follow this plan for `feature/irq-superloop`. The goal is repeatable pilot-controlled flight on one Quad X aircraft.
-
-**Interrupt-driven development:** [Flight Core](firmware/flight-core/) runs continuous IMU acquisition, gyro filtering, recovery and USB status on the Elbear bench. Its [cooperative scheduler](firmware/flight-core/runtime.md) runs [system supervision](firmware/flight-core/safety.md) on every dispatch. Receiver and actuator outputs remain disabled. See the [superloop roadmap](docs/development/irq-roadmap.md) and [MIK32 design study](docs/development/irq-study.md).
-
-Choose [periodic or interactive diagnostics](firmware/flight-core/README.md#modules-and-build-variants) at build time. The [USB console](firmware/flight-core/console.md) exposes timing, IMU, fault and resource queries in `core-cli`.
-
-The opt-in [`core-config` profile](firmware/flight-core/configuration.md) stages IMU mounting rotation and gyro smoothing settings and verifies confirmed EEPROM saves. Check the Elbear memory allocation before use.
-
-**Earlier application (`refactor/app`):** see the [architecture record](docs/development/architecture.md) and [receiver-free bench results](firmware/main/README.md#timing-profile). The refactored application has passed initial disarmed checks on the board. Flight validation is pending.
-
-**Research:** [Experimental studies and numerical verification](docs/research.md) covers component tests, inertial calibration, sensor fusion, pressure drift, filtering and the rate controller.
-
-**Architecture:** [MIK32 execution and timing](docs/development/mik32-execution.md) traces a control tick through the compiled firmware. The [closed-loop study](firmware/main/rate_control.md) evaluates simulated actuator limits and missing sensor updates.
 
 Follow the [environment setup guide](docs/development/environment.md) to build [Blink](libraries/elbear-ace-uno-bsp/examples/blink/) and check the onboard LED. See [Contributing](CONTRIBUTING.md) for coding and build conventions.
 
 | Section | Contents |
 | --- | --- |
 | [Flight Core](firmware/flight-core/) | Continuous interrupt-driven firmware under development, USB bench only |
+| [Runtime Lab](firmware/runtime-lab/) | Isolated timing, bus and interrupt experiments |
 | [Main firmware](firmware/main/) | Earlier application source and its guide |
 | [Component tests](firmware/component-tests/) | Standalone test projects, each with its own guide |
 | [Elbear ACE UNO BSP](libraries/elbear-ace-uno-bsp/) | PlatformIO board profile and GPIO aliases for the official MIK32 SDK |

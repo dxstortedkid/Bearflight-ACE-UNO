@@ -1,5 +1,16 @@
 # Project documentation
 
+## Flight Core
+
+| I want to… | Start here |
+| --- | --- |
+| Resume development | [Current checkpoint](development/flight-roadmap.md#current-checkpoint) → [F1–F7 acceptance criteria](development/flight-roadmap.md#delivery-order) |
+| Follow a sensor reading | [Architecture](../ARCHITECTURE.md) → [modules and profiles](../firmware/flight-core/README.md#modules-and-build-variants) |
+| Understand a design choice | [Decisions](decisions/README.md) → [MIK32 study](development/irq-study.md) · [receiver options](development/receiver-options.md) |
+| Check a result | [Evidence by revision](verification/README.md) → [technical milestones](development/irq-roadmap.md) · [Runtime Lab](../firmware/runtime-lab/) |
+| Build locally | [Development environment](development/environment.md) · [Flight Core reproduction](../firmware/flight-core/README.md#reproduction) · [API and graphs](../ARCHITECTURE.md#generated-reference) |
+| Review open risks | [Qualification checklist](development/flight-roadmap.md#qualification-before-flight) · [deferred work](future-plans.md) |
+
 ## Target hardware
 
 | Item | Specification |
@@ -11,19 +22,17 @@
 
 See the BSP [hardware profile](../libraries/elbear-ace-uno-bsp/docs/hardware.md) and [pinout](../libraries/elbear-ace-uno-bsp/docs/pinout.md).
 
-## Where to find a guide
+## Earlier work and references
 
-Start with [Development environment](development/environment.md) to install the MIK32 SDK and build the first example.
-
-Use the [firmware architecture roadmap](development/architecture.md) to resume the refactor, review the module boundaries and reproduce the development baseline.
+`refactor/app` has its own [architecture record](development/architecture.md),
+[500 Hz timing study](development/mik32-execution.md) and [control simulation](../firmware/main/rate_control.md).
+Only the separate `v4.6` snapshot has historical flight evidence.
 
 The [research report](research.md) consolidates experimental methods, measurements, numerical checks, limitations and reproduction procedures across firmware revisions.
 
 Browse the [original Russian reference notes](reference/) for the board, MIK32 SDK and v4.6 firmware.
 
 Shared board references and project history belong here. Each firmware project keeps its own guide alongside its source: [main application](../firmware/main/) or [component tests](../firmware/component-tests/). Use the [guide template](firmware-template.md) for new projects.
-
-See [Future plans](future-plans.md) for deferred work.
 
 ## Versioning
 

@@ -1,6 +1,9 @@
-# Bearflight firmware architecture roadmap
+# Historical architecture roadmap · `refactor/app`
 
-## Resume here
+> This record applies to `firmware/main`. For Flight Core use the
+> [architecture map](../../ARCHITECTURE.md) and [current checkpoint](flight-roadmap.md#current-checkpoint).
+
+## Refactor checkpoint
 
 The [development branch](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/refactor/app/firmware/main) contains the application refactor. The [v4.6 tag](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/v4.6/firmware/main) preserves the flight-tested original. The refactor has a receiver-free bench baseline only.
 

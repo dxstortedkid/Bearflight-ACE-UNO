@@ -1,8 +1,10 @@
-# Future plans
+# Deferred ideas
 
 ## Firmware architecture
 
-Follow the [architecture roadmap](development/architecture.md) for the current checkpoint, validation steps and planned module changes. The next task is to measure the refactored build on the board before splitting the GY-91 driver.
+The [first-flight plan](development/flight-roadmap.md#current-checkpoint)
+sets priorities. The proposed board measurement before splitting the
+GY-91 driver belongs to the [earlier refactor](development/architecture.md).
 
 ## Component diagnostics
 
