@@ -5,7 +5,7 @@
 
 ## Refactor checkpoint
 
-The [development branch](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/refactor/app/firmware/main) contains the application refactor. The [v4.6 tag](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/v4.6/firmware/main) preserves the flight-tested original. The refactor has a receiver-free bench baseline only.
+The [Refactor Superloop branch](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/refactor-superloop/firmware/main) contains the application refactor. The [v4.6 tag](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/v4.6/firmware/main) preserves the flight-tested original. The refactor has a receiver-free bench baseline only.
 
 **Next host task:** inject one through ten rejected gyro updates at different command phases. Compare holding the old rate with freezing I and reseeding D at recovery. Check concurrent RC loss and the tenth-error FSM transition. Keep controller candidates on the host pending MCU timing and independent physical validation.
 

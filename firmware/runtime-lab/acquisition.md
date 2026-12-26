@@ -169,6 +169,21 @@ python tests/bench.py imu-1000 imu-1000.log --groups 5 --capture /dev/ttyUSB0
 python tests/bench.py imu-1000 imu-1000.log --groups 5
 ```
 
+## Capture provenance
+
+SHA-256 computed during the 2026-12-26 audit from retained local files.
+These hashes establish a comparison point from the audit onward.
+The probe contains ten responses with `id=112 error=0`. Replaying each
+other file with `python tests/bench.py PROFILE FILE --groups 5` verified
+15 windows per profile on the host.
+
+```text
+76bc11271eefd4e37a43467c91f0a31126d7703e591be2ededd86390f4df8cde  2026-12-25-mpu-probe.log
+0ab6be9de06fba806541b8d447f652dcfbe9f5dd3ddb74fa461993b4398180c2  2026-12-25-imu-500.log
+3d1ba5043bbf9a4fa3cc9136d4724aca5374a56b118c21bb7c3a942c9e95e7b2  2026-12-25-imu-1000.log
+90f565e44ed5c3a275e7662793efc000b7741bd863bc1ebb5c0e2443b0a14d75  2026-12-25-oversample-1000.log
+```
+
 ## Failure handling
 
 `FAULT` identifies setup failure. Runtime `error` latches the first fault;

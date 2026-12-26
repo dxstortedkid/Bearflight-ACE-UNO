@@ -39,12 +39,26 @@ Shared board references and project history belong here. Each firmware project k
 | Snapshot | Tag format | Distribution |
 | --- | --- | --- |
 | Original flight-tested firmware | `v4.6` | Source snapshot before refactoring |
-| Stable main firmware | `vX.Y.Z` | GitHub Release |
-| Main firmware release candidate | `vX.Y.Z-rc.N` | GitHub pre-release |
+| Superloop or Flight Core checkpoint | `<generation>/baseline-YYYY-MM-DD` | Annotated source tag; record the tested scope |
+| Qualified firmware | `vX.Y.Z` | GitHub Release, identify generation |
+| Firmware release candidate | `vX.Y.Z-rc.N` | GitHub pre-release |
 | [Elbear ACE UNO BSP](../libraries/elbear-ace-uno-bsp/) | `bsp/vX.Y.Z` | Independent library release |
 | Independently versioned component test | `tests/<name>/vX.Y.Z` | Project-specific tag |
 
 For a matching guide, select the same tag on GitHub and open the project's `README.md`. Attach binaries, archives and SHA-256 checksums to the release. Include the board revision and a summary of changes in the release notes.
+
+Use the [branch names](../README.md#firmware-generations) as generation
+identifiers. `flight-core` is the default. `main` preserves earlier work.
+Branch from the selected generation and return reviewed changes to that
+same branch. Transfer individual fixes only after checking compatibility.
+Preserve `v4.6` and all baselines. If another checkpoint is needed on the
+same day append `-2`, `-3`, etc. Never move an existing tag.
+
+Keep published version numbers unique across generations. Increment
+major for incompatible interfaces, minor for compatible features and
+patch for fixes. Identify the exact source, hardware and validation level.
+Only a completed [F7](development/flight-roadmap.md#delivery-order) can
+support a Flight Core flight release.
 
 ## Project assets
 

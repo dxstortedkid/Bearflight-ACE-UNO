@@ -124,4 +124,4 @@ experimental records. Its numbered rows describe studies; they do not
 set the delivery order above. Consult the [hardware source index](irq-study.md#hardware-evidence)
 before peripheral changes. The [earlier application](architecture.md)
 and [research](../research.md) provide historical evidence. Preserve
-`refactor/app` and `v4.6`.
+the [generation baselines](../../README.md#firmware-generations).
