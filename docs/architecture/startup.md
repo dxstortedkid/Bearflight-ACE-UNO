@@ -1,6 +1,6 @@
 # 1 · Power-up to first sample
 
-[Atlas](../../ARCHITECTURE.md#architecture-atlas) · Flight Core · `core` ELF at `110a18d` · [Next: one dispatch](dispatch.md)
+[Atlas](../../ARCHITECTURE.md#architecture-atlas) · Flight Core · `core` ELF at [Next: one dispatch](dispatch.md)
 
 **The first timer tick does not produce a measurement.** The application
 starts supervision while the MPU6500 is still waiting for its first probe.
@@ -26,7 +26,7 @@ flowchart TD
 
 The linked application starts at `0x80000000`. Board boot selection,
 loader activity and time from power to this address are outside this ELF.
-The [hardware references](irq-study.md#hardware-evidence) describe the
+The [hardware references](../hardware/README.md) describe the
 target. No reset-to-entry or power-to-first-sample time was measured here.
 
 | `core` address | What the disassembly shows |
@@ -44,17 +44,17 @@ See the [ELF inspection commands](memory.md#reproduce-the-map). For SDK
 
 ## Board handoff
 
-1. [`board_init`](../../firmware/flight-core/src/board/elbear_core.h)
+1. [`board_init`](../../src/board/elbear_core.h)
    masks machine interrupts and checks OSC32M, nominal 32 MHz and unit
    AHB/APB divisors. Failure returns `1` from `main` before USB setup;
    this path cannot print a diagnosis. The check reads clock configuration.
 2. USART0 transmits at nominal 115200 baud. CLI builds also enable RX.
-   The [GY-91 binding](../../firmware/shared/elbear_gy91.h) initializes
+   The [GY-91 binding](../../include/elbear_gy91.h) initializes
    SPI1 and deselects both devices. See [wiring](../hardware/README.md).
 3. Only `core-config` calls `store_load` before timer start. The
-   [application](../../firmware/flight-core/src/main.c) sets `imu.phase`
+   [application](../../src/main.c) sets `imu.phase`
    to `IMU_PROBE` and the due time to `origin + 120000` µs.
-4. [`timer_start`](../../firmware/flight-core/src/platform/timer.c) sets
+4. [`timer_start`](../../src/platform/timer.c) sets
    the divider to 31, giving a nominal 1 MHz timer. The first compare is
    `origin + 1000` µs. It enables timer interrupts and, for CLI builds,
    the external interrupt source, then global machine interrupts.
@@ -63,15 +63,13 @@ See the [ELF inspection commands](memory.md#reproduce-the-map). For SDK
 
 ## Sensor startup on the running schedule
 
-| Phase in [`setup`](../../firmware/flight-core/src/sensors/imu.c) | Operation | Earliest next operation |
+| Phase in [`setup`](../../src/sensors/imu.c) | Operation | Earliest next operation |
 | --- | --- | --- |
 | `PROBE` | At or after 120 ms of timer time, read `WHO_AM_I`; require `0x70`. | Next dispatch |
 | `SPI` | Write `0x10` to `USER_CTRL`. | At least 1 ms after completion |
-| `WRITE` / `VERIFY` | Write and read back ten [register pairs](../../firmware/shared/mpu6500.h) individually. | Wait at least 50 ms after the first write; other operations occupy separate dispatches. |
+| `WRITE` / `VERIFY` | Write and read back ten [register pairs](../../include/mpu6500.h) individually. | Wait at least 50 ms after the first write; other operations occupy separate dispatches. |
 | `CONFIRM` | At least 50 ms after the final verification, check identity again. Reset observation history. | Next dispatch |
 | `STREAM` | Poll readiness and motion data in one burst. | First accepted sample seeds the filter. The next accepted step supplies a nonzero interval. |
 
 The waits are deadlines checked on later dispatches. Summing them misses
-transaction time and tick alignment. In the [recorded run](dispatch.md#read-a-real-report),
-257 successful streaming reads had occurred by tick 500. That count alone
-cannot timestamp the first conversion.
+transaction time and tick alignment.

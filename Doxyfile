@@ -3,14 +3,14 @@ PROJECT_NAME           = "Bearflight Flight Core"
 PROJECT_BRIEF          = "Elbear ACE UNO / MIK32 Amur — core-config bench reference"
 OUTPUT_DIRECTORY       = build
 HTML_OUTPUT            = doxygen
-INPUT                  = firmware/flight-core/src firmware/shared
+INPUT                  = src include
 FILE_PATTERNS          = *.c *.h
 RECURSIVE              = YES
 OPTIMIZE_OUTPUT_FOR_C  = YES
 EXTRACT_ALL            = YES
 EXTRACT_STATIC         = YES
 SOURCE_BROWSER         = YES
-INCLUDE_PATH           = firmware/flight-core/src firmware/shared
+INCLUDE_PATH           = src include
 PREDEFINED             = CORE_CONFIG=1 CORE_CLI=1 CORE_LOAD_TEST=0 CORE_FAULT_TEST=0 RAM_CODE=
 MACRO_EXPANSION        = YES
 EXPAND_ONLY_PREDEF     = YES

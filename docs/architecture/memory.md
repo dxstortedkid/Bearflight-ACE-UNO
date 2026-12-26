@@ -2,7 +2,7 @@
 
 [Atlas](../../ARCHITECTURE.md#architecture-atlas) · [IMU](imu.md) · [Next: dependencies](modules.md)
 
-Flight Core · host ELF inspection at `110a18d` · MIK32 0.6.0,
+Flight Core · host ELF inspection at MIK32 0.6.0,
 SDK 0.3.0, GCC 13.2.0. All addresses below are hexadecimal. Ranges
 include their start and exclude their end.
 
@@ -50,7 +50,7 @@ The ordinary `.text` starts at `0x800007b0`; `main`, `imu_poll` and
 
 The five occupied sections sum to **3,000 bytes**. The four alignment
 gaps add **32 bytes**, so `_end − __RAM_TEXT_START__ = 3,032 bytes`.
-The [build profiles](../../firmware/flight-core/README.md#modules-and-build-variants)
+The [build profiles](../getting-started/README.md)
 include different services. Use the same metric when comparing builds.
 
 | Profile family | Copied code | Static span through `_end` | Space to nominal stack bottom |
@@ -62,25 +62,25 @@ include different services. Use the same metric when comparing builds.
 The linked handler reserves 32 bytes on entry in all seven builds.
 That frame is only part of stack use. `_heap_end` is `0x02003bf0`;
 the interval above is neither a heap allowance nor measured stack margin.
-[F6](../plans/README.md) still requires stack high-water measurements.
+[Stack qualification](../testing/README.md) still requires stack high-water measurements.
 
 ## EEPROM offsets
 
 These are byte offsets in a separate peripheral. Only `core-config`
 uses pages `[0x1e00, 0x1e80)` and `[0x1e80, 0x1f00)`. The older
 accelerometer records occupy `[0x1f00, 0x2000)`. A confirmed save
-leaves the scheduler and requires reset. Review [ownership and recovery](../../firmware/flight-core/configuration.md#storage-and-recovery)
+leaves the scheduler and requires reset. Review [ownership and recovery](../modules/configuration.md#storage-and-recovery)
 before hardware use.
 
 ## Reproduce the map
 
-From `firmware/flight-core` with the [local toolchain](../development/environment.md)
+From the repository root with the [local toolchain](../getting-started/README.md)
 on Linux. These commands build and inspect files without uploading.
 
 ```sh
 profiles="core core-fault core-load core-cli core-cli-fault core-cli-load core-config"
 for profile in $profiles; do pio run -e "$profile" || exit 1; done
-python ../runtime-lab/tests/check_elf.py $profiles
+python tools/check/check_elf.py $profiles
 bin="$HOME/.platformio/packages/toolchain-riscv/bin/riscv-none-elf"
 elf=.pio/build/core/firmware.elf
 "$bin-nm" -n "$elf"
@@ -90,6 +90,4 @@ elf=.pio/build/core/firmware.elf
 sha256sum .pio/build/core/firmware.hex
 ```
 
-Reference `core` HEX SHA-256:
-`abbe160a2c599d325a982dfec9de3c40f37bc5df877b577504b1097cf168e46a`.
 Reinspect section sizes and symbols after a build or toolchain change.
