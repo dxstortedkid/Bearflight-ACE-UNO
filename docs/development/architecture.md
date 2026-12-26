@@ -2,7 +2,7 @@
 
 ## Resume here
 
-The [development branch](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/refactor/app/firmware/main) contains the application refactor. The [v4.6 tag](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/v4.6/firmware/main) preserves the flight-tested original. The refactor is a development build, not a flight-tested release.
+The [Refactor Superloop branch](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/refactor-superloop/firmware/main) contains the application refactor. The [v4.6 tag](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/v4.6/firmware/main) preserves the flight-tested original. The refactor is a development build, not a flight-tested release.
 
 **Next task:** establish a board baseline before changing `gy91.c`. Build the checkpoint below, record the board revision, toolchain, clock source, sensor IDs, loop times, overruns and receiver errors. Compare equal-length runs with normal telemetry and with the console idle. Record how much console traffic was generated. The current loop profiler excludes barometer, telemetry and LED work; measure the full tick separately before drawing conclusions about the 2 ms budget.
 
@@ -27,7 +27,7 @@ cc -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/fsm.c src/fsm.c src/rc.c -
 /tmp/bearflight-fsm
 ```
 
-For ongoing work, use `git switch refactor/app` in the original checkout. See the [application guide at the checkpoint](https://github.com/dxstortedkid/Bearflight-ACE-UNO/blob/f737f17/firmware/main/README.md) for build modes, states and telemetry fields.
+For ongoing work, use `git switch refactor-superloop` in a clean checkout. See the [application guide at the checkpoint](https://github.com/dxstortedkid/Bearflight-ACE-UNO/blob/f737f17/firmware/main/README.md) for build modes, states and telemetry fields.
 
 ## Boundaries to preserve
 

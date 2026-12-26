@@ -14,7 +14,11 @@ UAV firmware for the **Elbear ACE UNO v1.1.0 (8 MB)** development board, powered
 
 ## Explore the project
 
-**Firmware development:** see the [architecture roadmap](docs/development/architecture.md) and [refactor branch](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/refactor/app/firmware/main). The refactored application has passed build and host checks; board validation is pending.
+**Historical branch.** `main` preserves the early refactoring context.
+Use [Flight Core](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/flight-core)
+for active development, [Refactor Superloop](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/refactor-superloop)
+for the modular application and [Legacy Superloop](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/legacy-superloop)
+for original firmware maintenance. The [architecture roadmap](docs/development/architecture.md) records the historical plan.
 
 Follow the [environment setup guide](docs/development/environment.md) to build [Blink](libraries/elbear-ace-uno-bsp/examples/blink/) and check the onboard LED. See [Contributing](CONTRIBUTING.md) for coding and build conventions.
 
