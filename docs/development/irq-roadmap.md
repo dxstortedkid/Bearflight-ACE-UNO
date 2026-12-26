@@ -1,6 +1,6 @@
 # Interrupt-driven superloop roadmap
 
-dxstortedkid · GPL-3.0-only · `feature/irq-superloop`
+dxstortedkid · GPL-3.0-only · `flight-core`
 
 **Current delivery order:** [First-flight roadmap](flight-roadmap.md).
 This document tracks technical evidence and open experiments. Its row

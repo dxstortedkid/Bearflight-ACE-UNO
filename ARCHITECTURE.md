@@ -1,6 +1,6 @@
 # Flight Core · one millisecond on Elbear
 
-dxstortedkid · GPL-3.0-only · `feature/irq-superloop`
+dxstortedkid · GPL-3.0-only · `flight-core`
 
 [Project](README.md) · [Current checkpoint](docs/development/flight-roadmap.md#current-checkpoint) · [Measurements](docs/verification/README.md) · [Decisions](docs/decisions/README.md)
 

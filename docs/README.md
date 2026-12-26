@@ -24,7 +24,7 @@ See the BSP [hardware profile](../libraries/elbear-ace-uno-bsp/docs/hardware.md)
 
 ## Earlier work and references
 
-`refactor/app` has its own [architecture record](development/architecture.md),
+Refactor Superloop (formerly `refactor/app`) has its own [architecture record](development/architecture.md),
 [500 Hz timing study](development/mik32-execution.md) and [control simulation](../firmware/main/rate_control.md).
 Only the separate `v4.6` snapshot has historical flight evidence.
 

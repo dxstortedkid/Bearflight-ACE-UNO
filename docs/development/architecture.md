@@ -56,7 +56,7 @@ cc -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/fsm.c src/fsm.c src/rc.c -
 /tmp/bearflight-fsm
 ```
 
-For ongoing work, use `git switch refactor/app` in the original checkout. See the [application guide at the checkpoint](https://github.com/dxstortedkid/Bearflight-ACE-UNO/blob/f737f17/firmware/main/README.md) for build modes, states and telemetry fields.
+For ongoing work, use `git switch refactor-superloop` in a clean checkout. See the [application guide at the checkpoint](https://github.com/dxstortedkid/Bearflight-ACE-UNO/blob/f737f17/firmware/main/README.md) for build modes, states and telemetry fields.
 
 ## Boundaries to preserve
 

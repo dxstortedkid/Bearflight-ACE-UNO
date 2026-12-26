@@ -1,6 +1,6 @@
 # Flight Core: first controlled flight
 
-dxstortedkid · GPL-3.0-only · `feature/irq-superloop`
+dxstortedkid · GPL-3.0-only · `flight-core`
 
 **Release objective:** build one reproducible firmware image for one Quad X
 aircraft. From a cold start, the pilot can arm deliberately, take off,

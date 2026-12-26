@@ -12,7 +12,18 @@
 
 UAV firmware for the **Elbear ACE UNO v1.1.0 (8 MB)** development board, powered by the **MIK32 Amur (К1948ВК018)** 32-bit RISC-V microcontroller.
 
-## Flight Core · `feature/irq-superloop`
+## Firmware generations
+
+| Development branch | Fixed source tag | Scope |
+| --- | --- | --- |
+| [Legacy Superloop](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/legacy-superloop) | `v4.6` | Original 500 Hz firmware flown by dxstortedkid |
+| [Refactor Superloop](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/refactor-superloop) | `refactor-superloop/baseline-2026-12-26` | Modular 500 Hz firmware, receiver-free bench checks |
+| [Flight Core](https://github.com/dxstortedkid/Bearflight-ACE-UNO/tree/flight-core) | `flight-core/baseline-2026-12-26` | Interrupt-driven 1 kHz bench development |
+
+Maintain each superloop in `firmware/main` on its own branch. Clean the
+PlatformIO build directory after switching. Keep baseline tags fixed.
+
+## Flight Core · `flight-core`
 
 **F1 · IMU calibration in progress. USB bench only.** The goal is two
 controlled Quad X flights after separate power-ups with the same firmware and settings.

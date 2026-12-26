@@ -15,8 +15,9 @@ README summary consistent with the checkpoint. Rebuild API graphs with
 - If asked to continue, work on the first unmet acceptance criterion of
   the active stage. State the intended result and how to verify it.
   If equipment is missing, follow the roadmap's blocked-work rule.
-- Keep the working path in `firmware/flight-core` on `feature/irq-superloop`.
-  Preserve `v4.6`, `refactor/app`, earlier experiments and the vendor SDK.
+- Keep the working path in `firmware/flight-core` on `flight-core`.
+  Maintain the [two superloops](README.md#firmware-generations) on their own branches.
+  Preserve baseline tags, earlier experiments and the vendor SDK.
   Follow [CONTRIBUTING.md](CONTRIBUTING.md). Use Russian for conversation,
   English for documentation and source comments, dxstortedkid and GPL-3.0-only.
 - Explain experiments before running them. Separate host, board and
